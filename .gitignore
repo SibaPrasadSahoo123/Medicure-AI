@@ -1,0 +1,51 @@
+# ── Dependencies ────────────────────────────────────────────────
+node_modules/
+.pnp
+.pnp.js
+
+# ── Build output ─────────────────────────────────────────────────
+dist/
+build/
+.cache/
+.output/
+
+# ── Environment — NEVER commit real secrets ──────────────────────
+.env
+.env.*
+!.env.example
+
+# ── Uploads (PHI — never in source control) ──────────────────────
+server/uploads/*
+!server/uploads/.gitkeep
+
+# ── TypeScript build artifacts ───────────────────────────────────
+tsconfig.tsbuildinfo
+*.tsbuildinfo
+vite.config.d.ts
+vite.config.js
+
+# ── Logs ─────────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ── OS ───────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Nested repos (not submodules) ────────────────────────────────
+MediCureAI/
+
+# ── Editor ───────────────────────────────────────────────────────
+.vscode/settings.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# ── Test artifacts ───────────────────────────────────────────────
+coverage/

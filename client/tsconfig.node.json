@@ -1,0 +1,1 @@
+{"compilerOptions": {"composite": true, "skipLibCheck": true, "module": "ESNext", "moduleResolution": "bundler", "allowSyntheticDefaultImports": true, "strict": true, "emitDeclarationOnly": true, "outDir": "./.cache/tsc-node", "tsBuildInfoFile": "./.cache/tsc-node/.tsbuildinfo"}, "include": ["vite.config.ts"]}

@@ -1,0 +1,8 @@
+/**
+ * Minimal logger. Swap for winston/pino in production if desired.
+ */
+export const logger = {
+  info: (...args) => console.log("[info]", ...args),
+  warn: (...args) => console.warn("[warn]", ...args),
+  error: (...args) => console.error("[error]", ...args),
+};

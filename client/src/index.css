@@ -1,0 +1,88 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 99%;
+    --foreground: 215 40% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 215 40% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 215 40% 12%;
+    --primary: 215 68% 17%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 174 72% 32%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 210 20% 96%;
+    --muted-foreground: 215 20% 46%;
+    --accent: 174 72% 32%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 20% 91%;
+    --input: 214 20% 91%;
+    --ring: 215 68% 17%;
+    --radius: 0.75rem;
+    --navy: 215 68% 17%;
+    --navy-foreground: 0 0% 100%;
+    --teal: 174 72% 32%;
+    --teal-foreground: 0 0% 100%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  /* custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-muted;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-primary/30 rounded-full;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-primary/60;
+  }
+}
+
+@layer utilities {
+  .sidebar-item {
+    @apply flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150;
+  }
+  .sidebar-item-active {
+    @apply bg-white/15 text-white;
+  }
+  .sidebar-item-inactive {
+    @apply text-white/70 hover:bg-white/10 hover:text-white;
+  }
+  .stat-card {
+    @apply bg-white rounded-xl p-5 shadow-card border border-border flex flex-col gap-2;
+  }
+  .page-header {
+    @apply mb-6;
+  }
+  .page-title {
+    @apply text-2xl font-bold text-foreground;
+  }
+  .page-subtitle {
+    @apply text-sm text-muted-foreground mt-0.5;
+  }
+  .badge-status-active {
+    @apply bg-emerald-50 text-emerald-700 border border-emerald-200;
+  }
+  .badge-status-pending {
+    @apply bg-amber-50 text-amber-700 border border-amber-200;
+  }
+  .badge-status-inactive {
+    @apply bg-slate-100 text-slate-600 border border-slate-200;
+  }
+}

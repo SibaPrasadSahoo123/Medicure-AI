@@ -1,0 +1,178 @@
+import type { LucideIcon } from "lucide-react";
+import {
+  LayoutDashboard,
+  Building2,
+  Users,
+  ShieldCheck,
+  Settings,
+  Stethoscope,
+  CalendarDays,
+  ClipboardList,
+  FileText,
+  FlaskConical,
+  Pill,
+  Receipt,
+  HeartPulse,
+  CalendarClock,
+  BellRing,
+  HeartHandshake,
+  History,
+  FolderLock,
+  ListChecks,
+  ClipboardCheck,
+} from "lucide-react";
+import type { Role } from "@/types";
+
+export interface NavGroup {
+  label: string;
+  items: NavEntry[];
+}
+
+export interface NavEntry {
+  label: string;
+  to: string;
+  icon: LucideIcon;
+  badge?: string;
+}
+
+// Centralised, functional navigation per role. Every entry routes somewhere.
+export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
+  super_admin: [
+    {
+      label: "Overview",
+      items: [
+        { label: "Dashboard", to: "/app/super-admin", icon: LayoutDashboard },
+        { label: "Hospitals", to: "/app/super-admin/hospitals", icon: Building2 },
+        { label: "Approvals", to: "/app/super-admin/approvals", icon: ClipboardCheck, badge: "6" },
+      ],
+    },
+    {
+      label: "Platform",
+      items: [
+        { label: "Users", to: "/app/super-admin/users", icon: Users },
+        { label: "Audit Logs", to: "/app/super-admin/audit-logs", icon: ShieldCheck },
+        { label: "Settings", to: "/app/super-admin/settings", icon: Settings },
+      ],
+    },
+  ],
+  hospital_admin: [
+    {
+      label: "Overview",
+      items: [
+        { label: "Dashboard", to: "/app/hospital-admin", icon: LayoutDashboard },
+        { label: "Analytics", to: "/app/hospital-admin/analytics", icon: HeartPulse },
+      ],
+    },
+    {
+      label: "Management",
+      items: [
+        { label: "Staff", to: "/app/hospital-admin/staff", icon: Stethoscope },
+        { label: "Departments", to: "/app/hospital-admin/departments", icon: FolderLock },
+        { label: "Schedules", to: "/app/hospital-admin/schedules", icon: CalendarDays },
+        { label: "Appointments", to: "/app/hospital-admin/appointments", icon: ClipboardList },
+      ],
+    },
+  ],
+  doctor: [
+    {
+      label: "Overview",
+      items: [
+        { label: "Dashboard", to: "/app/doctor", icon: LayoutDashboard },
+        { label: "Queue", to: "/app/doctor/queue", icon: ListChecks, badge: "14" },
+      ],
+    },
+    {
+      label: "Clinical",
+      items: [
+        { label: "Consultations", to: "/app/doctor/consultations", icon: ClipboardList },
+        { label: "Prescriptions", to: "/app/doctor/prescriptions", icon: FileText },
+        { label: "Lab Orders", to: "/app/doctor/lab-orders", icon: FlaskConical },
+        { label: "AI Summaries", to: "/app/doctor/ai-summaries", icon: HeartHandshake, badge: "5" },
+        { label: "History", to: "/app/doctor/history", icon: History },
+      ],
+    },
+  ],
+  nurse: [
+    {
+      label: "Ward",
+      items: [
+        { label: "Dashboard", to: "/app/nurse", icon: LayoutDashboard },
+        { label: "My Patients", to: "/app/nurse/patients", icon: Users },
+        { label: "Vitals", to: "/app/nurse/vitals", icon: HeartPulse },
+        { label: "Medication Rounds", to: "/app/nurse/medications", icon: Pill },
+      ],
+    },
+  ],
+  patient: [
+    {
+      label: "Health",
+      items: [
+        { label: "Dashboard", to: "/app/patient", icon: LayoutDashboard },
+        { label: "Book Appointment", to: "/app/patient/book", icon: CalendarDays },
+        { label: "Records", to: "/app/patient/records", icon: FileText },
+        { label: "AI Summary", to: "/app/patient/ai-upload", icon: HeartHandshake, badge: "1" },
+      ],
+    },
+    {
+      label: "Access",
+      items: [
+        { label: "Consents", to: "/app/patient/consents", icon: ShieldCheck },
+        { label: "Bills", to: "/app/patient/bills", icon: Receipt },
+        { label: "History", to: "/app/patient/history", icon: History },
+      ],
+    },
+  ],
+  lab_staff: [
+    {
+      label: "Laboratory",
+      items: [
+        { label: "Dashboard", to: "/app/lab", icon: LayoutDashboard },
+        { label: "Test Orders", to: "/app/lab/orders", icon: ClipboardList, badge: "11" },
+        { label: "Results", to: "/app/lab/results", icon: FlaskConical },
+        { label: "History", to: "/app/lab/history", icon: History },
+      ],
+    },
+  ],
+  pharmacist: [
+    {
+      label: "Pharmacy",
+      items: [
+        { label: "Dashboard", to: "/app/pharmacy", icon: LayoutDashboard },
+        { label: "Prescriptions", to: "/app/pharmacy/prescriptions", icon: FileText, badge: "9" },
+        { label: "Dispensing", to: "/app/pharmacy/dispensing", icon: Pill },
+        { label: "Inventory", to: "/app/pharmacy/inventory", icon: FolderLock },
+        { label: "Bills", to: "/app/pharmacy/bills", icon: Receipt },
+      ],
+    },
+  ],
+  caregiver: [
+    {
+      label: "Care",
+      items: [
+        { label: "Dashboard", to: "/app/caregiver", icon: LayoutDashboard },
+        { label: "Patient", to: "/app/caregiver/patient", icon: Users },
+        { label: "Medication Schedule", to: "/app/caregiver/schedule", icon: Pill },
+        { label: "Status Updates", to: "/app/caregiver/updates", icon: ClipboardList },
+        { label: "Reminders", to: "/app/caregiver/reminders", icon: BellRing },
+      ],
+    },
+    {
+      label: "Access",
+      items: [
+        { label: "Permissions", to: "/app/caregiver/permissions", icon: ShieldCheck },
+        { label: "Expiry", to: "/app/caregiver/expiry", icon: CalendarClock },
+      ],
+    },
+  ],
+};
+
+export const ROLE_TITLES: Record<Role, string> = {
+  super_admin: "Super Admin Console",
+  hospital_admin: "Hospital Administration",
+  doctor: "Doctor Workspace",
+  nurse: "Nurse Station",
+  patient: "Patient Portal",
+  lab_staff: "Laboratory",
+  pharmacist: "Pharmacy",
+  caregiver: "Caregiver Portal",
+};

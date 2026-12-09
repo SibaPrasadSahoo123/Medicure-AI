@@ -1,0 +1,22 @@
+// Central model registry so routes/controllers import from one place.
+export { User } from "./User.js";
+export { Hospital } from "./Hospital.js";
+export { HospitalMembership } from "./HospitalMembership.js";
+export { Department } from "./Department.js";
+export { Doctor } from "./Doctor.js";
+export { DoctorSchedule } from "./DoctorSchedule.js";
+export { Patient } from "./Patient.js";
+export { Appointment } from "./Appointment.js";
+export { MedicalRecord } from "./MedicalRecord.js";
+export { Consultation } from "./Consultation.js";
+export { Prescription } from "./Prescription.js";
+export { PrescriptionItem } from "./PrescriptionItem.js";
+export { LabOrder } from "./LabOrder.js";
+export { LabResult } from "./LabResult.js";
+export { Medicine } from "./Medicine.js";
+export { Invoice } from "./Invoice.js";
+export { InvoiceItem } from "./InvoiceItem.js";
+export { Caregiver } from "./Caregiver.js";
+export { PatientConsent } from "./PatientConsent.js";
+export { Notification } from "./Notification.js";
+export { AuditLog } from "./AuditLog.js";
