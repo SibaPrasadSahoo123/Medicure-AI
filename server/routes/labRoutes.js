@@ -12,6 +12,7 @@ import {
   listResults,
   getResult,
   uploadResult,
+  sendToDoctor,
   reviewResult,
 } from "../controllers/labController.js";
 
@@ -27,6 +28,7 @@ router.patch("/orders/:id/status", protect, requireRole("lab_staff", "doctor", "
 router.get("/results", protect, listResults);
 router.get("/results/:id", protect, getResult);
 router.post("/results", protect, requireRole("lab_staff", "hospital_admin", "super_admin"), upload.single("file"), validateBody(labResultSchema), uploadResult);
+router.patch("/results/:id/send-to-doctor", protect, requireRole("lab_staff", "hospital_admin", "super_admin"), sendToDoctor);
 router.patch("/results/:id/review", protect, requireRole("doctor"), reviewResult);
 
 export default router;

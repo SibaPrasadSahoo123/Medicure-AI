@@ -36,6 +36,10 @@ import PatientBills from "@/pages/patient/PatientBills";
 import PatientHistory from "@/pages/patient/PatientHistory";
 import PatientRecords from "@/pages/patient/PatientRecords";
 
+// Lab pages
+import LabOrders from "@/pages/lab/LabOrders";
+import LabResults from "@/pages/lab/LabResults";
+import LabHistory from "@/pages/lab/LabHistory";
 import Placeholder from "@/pages/Placeholder";
 import { RequireRole, RoleRedirect } from "@/routes/RequireRole";
 
@@ -175,6 +179,21 @@ export default function App() {
               <Route path="lab" element={
                 <RequireRole roles={["lab_staff"]}>
                   <LabDashboard />
+                </RequireRole>
+              } />
+              <Route path="lab/orders" element={
+                <RequireRole roles={["lab_staff"]}>
+                  <LabOrders />
+                </RequireRole>
+              } />
+              <Route path="lab/results" element={
+                <RequireRole roles={["lab_staff"]}>
+                  <LabResults />
+                </RequireRole>
+              } />
+              <Route path="lab/history" element={
+                <RequireRole roles={["lab_staff"]}>
+                  <LabHistory />
                 </RequireRole>
               } />
               <Route path="lab/:section" element={

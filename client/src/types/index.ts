@@ -121,22 +121,24 @@ export interface Prescription {
 
 export interface LabOrder {
   _id: string;
-  patientId: string;
-  doctorId: string;
+  patientId: string | { _id: string; name: string; email: string };
+  doctorId: string | { _id: string; name: string };
   hospitalId: string;
   testName: string;
   testCode?: string;
   status: LabStatus;
-  priority?: string;
+  priority?: "routine" | "urgent";
   createdAt?: string;
 }
 
 export interface LabResult {
   _id: string;
-  labOrderId: string;
-  patientId: string;
+  labOrderId: string | { _id: string; testName: string; testCode?: string; priority?: string };
+  patientId: string | { _id: string; name: string; email: string };
   resultData?: Record<string, unknown>;
-  status: string;
+  resultFileUrl?: string;
+  status: "pending" | "verified" | "sent_to_doctor" | "reviewed";
+  verifiedBy?: string | { _id: string; name: string };
   verifiedAt?: string;
   createdAt?: string;
 }

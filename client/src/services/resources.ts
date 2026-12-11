@@ -1,4 +1,4 @@
-import { get, post, patch } from "./api";
+import { get, post, patch, api } from "./api";
 import type {
   Appointment,
   AuditLog,
@@ -64,9 +64,20 @@ export const prescriptionsService = {
 
 export const labService = {
   listOrders: (params?: Record<string, unknown>) => get<ListResponse<LabOrder>>("/lab/orders", params),
-  listResults: (params?: Record<string, unknown>) => get<ListResponse<LabResult>>("/lab/results", params),
+  getOrder: (id: string) => get<{ success: boolean; order: LabOrder }>(`/lab/orders/${id}`),
   updateOrderStatus: (id: string, status: string) =>
     patch<{ success: boolean; order: LabOrder }>(`/lab/orders/${id}/status`, { status }),
+
+  listResults: (params?: Record<string, unknown>) => get<ListResponse<LabResult>>("/lab/results", params),
+  getResult: (id: string) => get<{ success: boolean; result: LabResult }>(`/lab/results/${id}`),
+  uploadResult: (formData: FormData) =>
+    api
+      .post<{ success: boolean; result: LabResult }>("/lab/results", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      })
+      .then((r) => r.data),
+  sendToDoctor: (id: string) =>
+    patch<{ success: boolean; result: LabResult }>(`/lab/results/${id}/send-to-doctor`),
   reviewResult: (id: string) => patch<{ success: boolean; result: LabResult }>(`/lab/results/${id}/review`),
 };
 

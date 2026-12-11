@@ -143,7 +143,16 @@ export const labOrderSchema = z.object({
 
 export const labResultSchema = z.object({
   labOrderId: objectId,
-  resultData: z.record(z.any()).optional(),
+  // resultData may arrive as a JSON string from multipart form submissions
+  resultData: z
+    .union([z.record(z.any()), z.string()])
+    .optional()
+    .transform((v) => {
+      if (typeof v === "string") {
+        try { return JSON.parse(v); } catch { return undefined; }
+      }
+      return v;
+    }),
   status: z.enum(["pending", "verified", "sent_to_doctor", "reviewed"]).optional(),
 });
 

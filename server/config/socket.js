@@ -1,10 +1,13 @@
 import { Server } from "socket.io";
+import { config } from "./env.js";
+import { verifyAccessToken } from "../utils/jwt.js";
 
 let io = null;
 
 /**
- * Attach Socket.IO to an existing HTTP server. JWT is verified on the
- * handshake so a socket can be joined to a per-user room.
+ * Attach Socket.IO to an existing HTTP server. Each authenticated socket
+ * joins a room named by the user's MongoDB _id string so that
+ * emitToUser(userId, ...) reaches exactly the right client(s).
  */
 export function initSocket(httpServer) {
   io = new Server(httpServer, {
@@ -12,12 +15,12 @@ export function initSocket(httpServer) {
   });
 
   io.on("connection", (socket) => {
-    // Minimal handshake auth: client sends { token } in auth payload.
     const token = socket.handshake.auth?.token;
     try {
-      // Verifies token shape only here; full auth via jwt util would create a
-      // circular import, so we keep the socket room join lightweight.
-      socket.join(String(token || "anon"));
+      const decoded = verifyAccessToken(token);
+      const userId = String(decoded.sub);
+      socket.join(userId);
+      socket.data.userId = userId;
     } catch {
       socket.disconnect();
     }
@@ -31,10 +34,8 @@ export function getIO() {
 }
 
 /**
- * Emit a notification event to a single user's room.
+ * Emit an event to every socket session belonging to a single user.
  */
 export function emitToUser(userId, event, payload) {
   if (io) io.to(String(userId)).emit(event, payload);
 }
-
-import { config } from "./env.js";
