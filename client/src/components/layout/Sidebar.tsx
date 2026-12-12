@@ -1,14 +1,42 @@
+import { useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { HeartPulse } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { NAV_BY_ROLE, ROLE_TITLES } from "@/routes/nav";
+import { pharmacyService } from "@/services/resources";
+
+/**
+ * Fetches the real awaiting-dispensing count for the pharmacist's
+ * Prescriptions sidebar badge. Returns null while loading or on error
+ * (badge simply doesn't render in those cases).
+ */
+function usePrescriptionsBadge(isPharmacist: boolean): string | null {
+  const [count, setCount] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isPharmacist) return;
+    let cancelled = false;
+    pharmacyService
+      .prescriptionStats()
+      .then(res => {
+        if (cancelled) return;
+        const n = res.stats.awaitingDispensing;
+        setCount(n > 0 ? String(n) : null);
+      })
+      .catch(() => {/* silent — no badge shown on error */});
+    return () => { cancelled = true; };
+  }, [isPharmacist]);
+
+  return count;
+}
 
 export function Sidebar() {
   const { user } = useAuth();
   if (!user) return null;
 
   const groups = NAV_BY_ROLE[user.role];
+  const rxBadge = usePrescriptionsBadge(user.role === "pharmacist");
 
   return (
     <aside className="flex h-full w-64 shrink-0 flex-col bg-primary text-white">
@@ -31,6 +59,14 @@ export function Sidebar() {
             <div className="space-y-1">
               {group.items.map((item) => {
                 const Icon = item.icon;
+
+                // Replace static badge with live count for pharmacist prescriptions.
+                const badge =
+                  user.role === "pharmacist" &&
+                  item.to === "/app/pharmacy/prescriptions"
+                    ? rxBadge
+                    : (item.badge ?? null);
+
                 return (
                   <NavLink
                     key={item.to}
@@ -42,9 +78,9 @@ export function Sidebar() {
                   >
                     <Icon className="h-[18px] w-[18px]" />
                     <span className="flex-1">{item.label}</span>
-                    {item.badge && (
+                    {badge && (
                       <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-bold text-white">
-                        {item.badge}
+                        {badge}
                       </span>
                     )}
                   </NavLink>

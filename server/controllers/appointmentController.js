@@ -23,6 +23,7 @@ export const listAppointments = async (req, res, next) => {
       populate: [
         { path: "patientId", select: "name email" },
         { path: "doctorId", select: "name" },
+        { path: "hospitalId", select: "name address" },
       ],
     });
     res.json({ success: true, ...result });
@@ -35,7 +36,8 @@ export const getAppointment = async (req, res, next) => {
   try {
     const appt = await Appointment.findById(req.params.id)
       .populate("patientId", "name email")
-      .populate("doctorId", "name");
+      .populate("doctorId", "name")
+      .populate("hospitalId", "name address");
     if (!appt) throw ApiError.notFound("Appointment not found");
     res.json({ success: true, appointment: appt });
   } catch (err) {

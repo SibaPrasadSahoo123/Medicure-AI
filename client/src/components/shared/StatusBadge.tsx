@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import type {
   AppointmentStatus,
   ConsentStatus,
+  DispensingStatus,
   LabStatus,
   PrescriptionStatus,
 } from "@/types";
@@ -36,6 +37,23 @@ const CONSENT_BADGE: Record<ConsentStatus, { label: string; variant: "default" |
   expired: { label: "Expired", variant: "secondary" },
 };
 
+const DISPENSING_BADGE: Record<DispensingStatus, { label: string; variant: "default" | "secondary" | "success" | "warning" | "danger" }> = {
+  pending:              { label: "Pending",            variant: "warning" },
+  processing:           { label: "Processing",         variant: "default" },
+  partially_dispensed:  { label: "Partial",            variant: "secondary" },
+  dispensed:            { label: "Dispensed",          variant: "success" },
+  cancelled:            { label: "Cancelled",          variant: "danger" },
+};
+
+const INVOICE_STATUS_BADGE: Record<string, { label: string; variant: "default" | "secondary" | "success" | "warning" | "danger" }> = {
+  pending:  { label: "Pending",  variant: "warning" },
+  unpaid:   { label: "Pending",  variant: "warning" },   // legacy value → same display
+  paid:     { label: "Paid",     variant: "success" },
+  failed:   { label: "Failed",   variant: "danger" },
+  refunded: { label: "Refunded", variant: "secondary" },
+  cancelled: { label: "Cancelled", variant: "danger" },
+};
+
 export function AppointmentStatusBadge({ status }: { status: AppointmentStatus }) {
   const v = APPT_BADGE[status];
   return <Badge variant={v.variant}>{v.label}</Badge>;
@@ -53,5 +71,15 @@ export function LabStatusBadge({ status }: { status: LabStatus }) {
 
 export function ConsentStatusBadge({ status }: { status: ConsentStatus }) {
   const v = CONSENT_BADGE[status];
+  return <Badge variant={v.variant}>{v.label}</Badge>;
+}
+
+export function DispensingStatusBadge({ status }: { status: DispensingStatus }) {
+  const v = DISPENSING_BADGE[status] ?? { label: status, variant: "secondary" as const };
+  return <Badge variant={v.variant}>{v.label}</Badge>;
+}
+
+export function InvoiceStatusBadge({ status }: { status: string }) {
+  const v = INVOICE_STATUS_BADGE[status] ?? { label: status, variant: "secondary" as const };
   return <Badge variant={v.variant}>{v.label}</Badge>;
 }

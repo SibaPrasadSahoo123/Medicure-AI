@@ -11,11 +11,21 @@ export const registerSchema = z
     phone: z.string().min(7).max(20).optional(),
     role: z.enum(["patient", "caregiver", "hospital_admin", "super_admin"]),
     hospitalId: objectId.optional(),
+    // For hospital_admin self-registration — create a new hospital in one step.
+    hospitalName: z.string().min(2).max(120).optional(),
+    hospitalRegNumber: z.string().min(2).max(80).optional(),
   })
-  .refine((d) => d.role !== "hospital_admin" || !!d.hospitalId, {
-    message: "hospitalId is required for hospital_admin",
-    path: ["hospitalId"],
-  });
+  .refine(
+    (d) =>
+      d.role !== "hospital_admin" ||
+      !!d.hospitalId ||
+      (!!d.hospitalName && !!d.hospitalRegNumber),
+    {
+      message:
+        "Hospital admins must supply either an existing hospitalId OR provide a hospital name and registration number to create one.",
+      path: ["hospitalName"],
+    }
+  );
 
 export const loginSchema = z.object({
   email: z.string().email("Invalid email"),
@@ -156,6 +166,58 @@ export const dispenseSchema = z.object({
   items: z.array(z.object({ medicineName: z.string(), quantity: z.number().min(1) })).min(1),
 });
 
+// ── Pharmacy Inventory ────────────────────────────────────────────────────────
+
+export const medicineSchema = z.object({
+  name:                 z.string().min(1).max(200),
+  brandName:            z.string().max(200).optional(),
+  genericName:          z.string().max(200).optional(),
+  category:             z.string().max(100).optional(),
+  manufacturer:         z.string().max(200).optional(),
+  unit:                 z.string().max(50).optional(),
+  stockQty:             z.number().int().min(0).optional(),
+  lowStockThreshold:    z.number().int().min(0).optional(),
+  batchNumber:          z.string().max(100).optional(),
+  expiryDate:           z.string().optional(),       // ISO date string
+  price:                z.number().min(0).optional(),
+  gstPercent:           z.number().min(0).max(100).optional(),
+  requiresPrescription: z.boolean().optional(),
+  isActive:             z.boolean().optional(),
+});
+
+export const medicineUpdateSchema = medicineSchema.partial();
+
+export const stockAdjustSchema = z.object({
+  adjustment: z.number().int(), // positive = add, negative = deduct
+  reason:     z.string().min(1).max(500).optional(),
+});
+
+// ── Dispensing ────────────────────────────────────────────────────────────────
+
+export const dispenseV2Schema = z.object({
+  prescriptionId: objectId,
+  items: z.array(
+    z.object({
+      prescriptionItemId: objectId,
+      medicineName:       z.string().min(1),
+      medicineId:         objectId.optional(),
+      quantityDispensed:  z.number().int().min(1),
+    })
+  ).min(1),
+  notes: z.string().max(500).optional(),
+});
+
+export const cancelDispensingSchema = z.object({
+  cancelReason: z.string().min(2).max(500),
+});
+
+// ── Invoice payment ───────────────────────────────────────────────────────────
+
+export const markPaidSchema = z.object({
+  paidAt: z.string().optional(),
+  notes:  z.string().max(500).optional(),
+});
+
 export const caregiverSchema = z.object({
   patientId: objectId,
   relation: z.string().optional(),
@@ -178,6 +240,79 @@ export const consentSchema = z.object({
 export const paginationSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+// ── Caregiver sub-feature schemas (8.3–8.5) ───────────────────────────────────
+
+export const medicationScheduleSchema = z.object({
+  medicineName: z.string().min(1),
+  dosage: z.string().optional(),
+  frequency: z.string().optional(),
+  instructions: z.string().optional(),
+  startDate: z.string(),
+  endDate: z.string().optional(),
+  todaySlots: z
+    .array(z.object({ time: z.string().regex(/^\d{2}:\d{2}$/, "Use HH:mm format") }))
+    .optional(),
+});
+
+export const scheduleSlotSchema = z.object({
+  slotIndex: z.number().int().min(0),
+  status: z.enum(["given", "missed", "skipped", "unable_to_confirm"]),
+  note: z.string().optional(),
+});
+
+export const careNoteSchema = z.object({
+  note: z.string().min(1).max(2000),
+  category: z
+    .enum(["general", "medication", "vitals", "behaviour", "nutrition", "other"])
+    .optional(),
+  vitals: z
+    .object({
+      temperature: z.string().optional(),
+      bloodPressure: z.string().optional(),
+      pulse: z.string().optional(),
+      oxygenSaturation: z.string().optional(),
+    })
+    .optional(),
+});
+
+export const reminderSchema = z.object({
+  title: z.string().min(1).max(200),
+  description: z.string().max(500).optional(),
+  type: z.enum(["medication", "appointment", "vitals_check", "other"]).optional(),
+  scheduledAt: z.string(),
+  repeatPattern: z.enum(["none", "daily", "weekly"]).optional(),
+  notifyEmail: z.boolean().optional(),
+  scheduleId: z.string().optional(),
+});
+
+export const reminderUpdateSchema = z.object({
+  title: z.string().min(1).max(200).optional(),
+  description: z.string().max(500).optional(),
+  scheduledAt: z.string().optional(),
+  status: z.enum(["done", "dismissed"]).optional(),
+});
+
+export const inviteCaregiverSchema = z.object({
+  caregiverEmail: z.string().email("Invalid caregiver email"),
+  relation: z.string().optional(),
+  authorisedFields: z.array(z.enum(["medications", "schedules", "status_notes", "photos", "vitals"])).default([]),
+  purpose: z.string().min(2).optional(),
+  expiresAt: z.string(),
+});
+
+export const extendConsentSchema = z.object({
+  newExpiresAt: z
+    .string()
+    .min(1, "newExpiresAt is required")
+    .refine(v => !isNaN(Date.parse(v)), { message: "newExpiresAt must be a valid date string" })
+    .refine(v => new Date(v) > new Date(), { message: "newExpiresAt must be in the future" }),
+});
+
+export const photoResolveSchema = z.object({
+  status: z.enum(["resolved", "escalated"]),
+  reviewNote: z.string().min(2),
 });
 
 export { objectId };

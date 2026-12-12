@@ -26,11 +26,13 @@ describe("AI API (mock provider)", () => {
     fs.writeFileSync(filePath, "dummy content for upload");
 
     const res = await api
-      .post("/api/ai/ocr")
+      .post("/api/ai/upload-ocr")
       .set(u.auth())
       .attach("file", filePath)
-      .expect(200);
-    expect(res.body.text).toContain("[AI-OCR draft]");
+      .expect(201);
+    expect(res.body.extractedText).toContain("[MOCK OCR");
     expect(res.body.disclaimer).toBeTruthy();
+
+    fs.rmSync(filePath, { force: true });
   });
 });

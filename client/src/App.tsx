@@ -36,6 +36,47 @@ import PatientBills from "@/pages/patient/PatientBills";
 import PatientHistory from "@/pages/patient/PatientHistory";
 import PatientRecords from "@/pages/patient/PatientRecords";
 
+// Caregiver pages
+import CaregiverPatientView from "@/pages/caregiver/CaregiverPatientView";
+import MedicationSchedule from "@/pages/caregiver/MedicationSchedule";
+import CarePhotoUpload from "@/pages/caregiver/CarePhotoUpload";
+import CaregiverReminders from "@/pages/caregiver/CaregiverReminders";
+import CaregiverPermissions from "@/pages/caregiver/CaregiverPermissions";
+
+// Super Admin sub-pages
+import Hospitals from "@/pages/superadmin/Hospitals";
+import Users from "@/pages/superadmin/Users";
+import AuditLogs from "@/pages/superadmin/AuditLogs";
+
+// Hospital Admin sub-pages
+import Staff from "@/pages/hospitaladmin/Staff";
+import Departments from "@/pages/hospitaladmin/Departments";
+import Schedules from "@/pages/hospitaladmin/Schedules";
+import HAAppointments from "@/pages/hospitaladmin/Appointments";
+
+// Doctor sub-pages
+import Queue from "@/pages/doctor/Queue";
+import DoctorPrescriptions from "@/pages/doctor/Prescriptions";
+import DoctorLabOrders from "@/pages/doctor/LabOrders";
+import DoctorHistory from "@/pages/doctor/DoctorHistory";
+
+// Nurse sub-pages
+import MyPatients from "@/pages/nurse/MyPatients";
+import Vitals from "@/pages/nurse/Vitals";
+import MedicationRounds from "@/pages/nurse/MedicationRounds";
+
+// Lab sub-pages
+import LabOrdersPage from "@/pages/lab/LabOrders";
+import LabResultsPage from "@/pages/lab/LabResults";
+import LabHistoryPage from "@/pages/lab/LabHistory";
+
+// Pharmacy sub-pages
+import PharmacyPrescriptions from "@/pages/pharmacy/PharmacyPrescriptions";
+import PharmacyDispensing from "@/pages/pharmacy/PharmacyDispensing";
+import PharmacyInventory from "@/pages/pharmacy/PharmacyInventory";
+import PharmacyHistory from "@/pages/pharmacy/PharmacyHistory";
+import PharmacyBills from "@/pages/pharmacy/PharmacyBills";
+
 import Placeholder from "@/pages/Placeholder";
 import { RequireRole, RoleRedirect } from "@/routes/RequireRole";
 
@@ -68,55 +109,82 @@ export default function App() {
 
               {/* Super Admin */}
               <Route path="super-admin" element={
-                <RequireRole roles={["super_admin"]}>
-                  <SuperAdminDashboard />
-                </RequireRole>
+                <RequireRole roles={["super_admin"]}><SuperAdminDashboard /></RequireRole>
+              } />
+              <Route path="super-admin/hospitals" element={
+                <RequireRole roles={["super_admin"]}><Hospitals /></RequireRole>
+              } />
+              <Route path="super-admin/approvals" element={
+                <RequireRole roles={["super_admin"]}><Hospitals /></RequireRole>
+              } />
+              <Route path="super-admin/users" element={
+                <RequireRole roles={["super_admin"]}><Users /></RequireRole>
+              } />
+              <Route path="super-admin/audit-logs" element={
+                <RequireRole roles={["super_admin"]}><AuditLogs /></RequireRole>
               } />
               <Route path="super-admin/:section" element={
-                <RequireRole roles={["super_admin"]}>
-                  <Placeholder />
-                </RequireRole>
+                <RequireRole roles={["super_admin"]}><Placeholder /></RequireRole>
               } />
 
               {/* Hospital Admin */}
               <Route path="hospital-admin" element={
-                <RequireRole roles={["hospital_admin"]}>
-                  <HospitalAdminDashboard />
-                </RequireRole>
+                <RequireRole roles={["hospital_admin"]}><HospitalAdminDashboard /></RequireRole>
+              } />
+              <Route path="hospital-admin/staff" element={
+                <RequireRole roles={["hospital_admin"]}><Staff /></RequireRole>
+              } />
+              <Route path="hospital-admin/departments" element={
+                <RequireRole roles={["hospital_admin"]}><Departments /></RequireRole>
+              } />
+              <Route path="hospital-admin/schedules" element={
+                <RequireRole roles={["hospital_admin"]}><Schedules /></RequireRole>
+              } />
+              <Route path="hospital-admin/appointments" element={
+                <RequireRole roles={["hospital_admin"]}><HAAppointments /></RequireRole>
               } />
               <Route path="hospital-admin/:section" element={
-                <RequireRole roles={["hospital_admin"]}>
-                  <Placeholder />
-                </RequireRole>
+                <RequireRole roles={["hospital_admin"]}><Placeholder /></RequireRole>
               } />
 
               {/* Doctor */}
               <Route path="doctor" element={
-                <RequireRole roles={["doctor"]}>
-                  <DoctorDashboard />
-                </RequireRole>
+                <RequireRole roles={["doctor"]}><DoctorDashboard /></RequireRole>
+              } />
+              <Route path="doctor/queue" element={
+                <RequireRole roles={["doctor"]}><Queue /></RequireRole>
               } />
               <Route path="doctor/ai-summaries" element={
-                <RequireRole roles={["doctor"]}>
-                  <DoctorAiApproval />
-                </RequireRole>
+                <RequireRole roles={["doctor"]}><DoctorAiApproval /></RequireRole>
+              } />
+              <Route path="doctor/prescriptions" element={
+                <RequireRole roles={["doctor"]}><DoctorPrescriptions /></RequireRole>
+              } />
+              <Route path="doctor/lab-orders" element={
+                <RequireRole roles={["doctor"]}><DoctorLabOrders /></RequireRole>
+              } />
+              <Route path="doctor/history" element={
+                <RequireRole roles={["doctor"]}><DoctorHistory /></RequireRole>
               } />
               <Route path="doctor/:section" element={
-                <RequireRole roles={["doctor"]}>
-                  <Placeholder />
-                </RequireRole>
+                <RequireRole roles={["doctor"]}><Placeholder /></RequireRole>
               } />
 
               {/* Nurse */}
               <Route path="nurse" element={
-                <RequireRole roles={["nurse"]}>
-                  <NurseDashboard />
-                </RequireRole>
+                <RequireRole roles={["nurse"]}><NurseDashboard /></RequireRole>
+              } />
+              <Route path="nurse/patients" element={
+                <RequireRole roles={["nurse"]}><MyPatients /></RequireRole>
+              } />
+              <Route path="nurse/vitals" element={
+                <RequireRole roles={["nurse"]}><Vitals /></RequireRole>
+              } />
+              <Route path="nurse/medications" element={
+                <RequireRole roles={["nurse"]}><MedicationRounds /></RequireRole>
               } />
               <Route path="nurse/:section" element={
-                <RequireRole roles={["nurse"]}>
-                  <Placeholder />
-                </RequireRole>
+                <RequireRole roles={["nurse"]}><Placeholder /></RequireRole>
               } />
 
               {/* Patient */}
@@ -173,32 +241,83 @@ export default function App() {
 
               {/* Lab */}
               <Route path="lab" element={
-                <RequireRole roles={["lab_staff"]}>
-                  <LabDashboard />
-                </RequireRole>
+                <RequireRole roles={["lab_staff"]}><LabDashboard /></RequireRole>
+              } />
+              <Route path="lab/orders" element={
+                <RequireRole roles={["lab_staff"]}><LabOrdersPage /></RequireRole>
+              } />
+              <Route path="lab/results" element={
+                <RequireRole roles={["lab_staff"]}><LabResultsPage /></RequireRole>
+              } />
+              <Route path="lab/history" element={
+                <RequireRole roles={["lab_staff"]}><LabHistoryPage /></RequireRole>
               } />
               <Route path="lab/:section" element={
-                <RequireRole roles={["lab_staff"]}>
-                  <Placeholder />
-                </RequireRole>
+                <RequireRole roles={["lab_staff"]}><Placeholder /></RequireRole>
               } />
 
               {/* Pharmacy */}
               <Route path="pharmacy" element={
-                <RequireRole roles={["pharmacist"]}>
-                  <PharmacyDashboard />
-                </RequireRole>
+                <RequireRole roles={["pharmacist"]}><PharmacyDashboard /></RequireRole>
+              } />
+              <Route path="pharmacy/prescriptions" element={
+                <RequireRole roles={["pharmacist"]}><PharmacyPrescriptions /></RequireRole>
+              } />
+              <Route path="pharmacy/dispensing" element={
+                <RequireRole roles={["pharmacist"]}><PharmacyDispensing /></RequireRole>
+              } />
+              <Route path="pharmacy/inventory" element={
+                <RequireRole roles={["pharmacist"]}><PharmacyInventory /></RequireRole>
+              } />
+              <Route path="pharmacy/history" element={
+                <RequireRole roles={["pharmacist"]}><PharmacyHistory /></RequireRole>
+              } />
+              <Route path="pharmacy/bills" element={
+                <RequireRole roles={["pharmacist"]}><PharmacyBills /></RequireRole>
               } />
               <Route path="pharmacy/:section" element={
-                <RequireRole roles={["pharmacist"]}>
-                  <Placeholder />
-                </RequireRole>
+                <RequireRole roles={["pharmacist"]}><Placeholder /></RequireRole>
               } />
 
               {/* Caregiver */}
               <Route path="caregiver" element={
                 <RequireRole roles={["caregiver"]}>
                   <CaregiverDashboard />
+                </RequireRole>
+              } />
+              <Route path="caregiver/patient" element={
+                <RequireRole roles={["caregiver"]}>
+                  <CaregiverPatientView />
+                </RequireRole>
+              } />
+              <Route path="caregiver/schedule" element={
+                <RequireRole roles={["caregiver"]}>
+                  <MedicationSchedule />
+                </RequireRole>
+              } />
+              <Route path="caregiver/updates" element={
+                <RequireRole roles={["caregiver"]}>
+                  <MedicationSchedule />
+                </RequireRole>
+              } />
+              <Route path="caregiver/photo-upload" element={
+                <RequireRole roles={["caregiver"]}>
+                  <CarePhotoUpload />
+                </RequireRole>
+              } />
+              <Route path="caregiver/reminders" element={
+                <RequireRole roles={["caregiver"]}>
+                  <CaregiverReminders />
+                </RequireRole>
+              } />
+              <Route path="caregiver/permissions" element={
+                <RequireRole roles={["caregiver"]}>
+                  <CaregiverPermissions />
+                </RequireRole>
+              } />
+              <Route path="caregiver/expiry" element={
+                <RequireRole roles={["caregiver"]}>
+                  <CaregiverPermissions />
                 </RequireRole>
               } />
               <Route path="caregiver/:section" element={

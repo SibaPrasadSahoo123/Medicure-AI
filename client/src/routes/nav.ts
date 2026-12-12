@@ -43,7 +43,7 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
       items: [
         { label: "Dashboard", to: "/app/super-admin", icon: LayoutDashboard },
         { label: "Hospitals", to: "/app/super-admin/hospitals", icon: Building2 },
-        { label: "Approvals", to: "/app/super-admin/approvals", icon: ClipboardCheck, badge: "6" },
+        { label: "Approvals", to: "/app/super-admin/approvals", icon: ClipboardCheck },
       ],
     },
     {
@@ -78,7 +78,7 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
       label: "Overview",
       items: [
         { label: "Dashboard", to: "/app/doctor", icon: LayoutDashboard },
-        { label: "Queue", to: "/app/doctor/queue", icon: ListChecks, badge: "14" },
+        { label: "Queue", to: "/app/doctor/queue", icon: ListChecks },
       ],
     },
     {
@@ -87,7 +87,7 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
         { label: "Consultations", to: "/app/doctor/consultations", icon: ClipboardList },
         { label: "Prescriptions", to: "/app/doctor/prescriptions", icon: FileText },
         { label: "Lab Orders", to: "/app/doctor/lab-orders", icon: FlaskConical },
-        { label: "AI Summaries", to: "/app/doctor/ai-summaries", icon: HeartHandshake, badge: "5" },
+        { label: "AI Summaries", to: "/app/doctor/ai-summaries", icon: HeartHandshake },
         { label: "History", to: "/app/doctor/history", icon: History },
       ],
     },
@@ -110,7 +110,7 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
         { label: "Dashboard", to: "/app/patient", icon: LayoutDashboard },
         { label: "Book Appointment", to: "/app/patient/book", icon: CalendarDays },
         { label: "Records", to: "/app/patient/records", icon: FileText },
-        { label: "AI Summary", to: "/app/patient/ai-upload", icon: HeartHandshake, badge: "1" },
+        { label: "AI Summary", to: "/app/patient/ai-upload", icon: HeartHandshake },
       ],
     },
     {
@@ -127,7 +127,7 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
       label: "Laboratory",
       items: [
         { label: "Dashboard", to: "/app/lab", icon: LayoutDashboard },
-        { label: "Test Orders", to: "/app/lab/orders", icon: ClipboardList, badge: "11" },
+        { label: "Test Orders", to: "/app/lab/orders", icon: ClipboardList },
         { label: "Results", to: "/app/lab/results", icon: FlaskConical },
         { label: "History", to: "/app/lab/history", icon: History },
       ],
@@ -137,11 +137,12 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
     {
       label: "Pharmacy",
       items: [
-        { label: "Dashboard", to: "/app/pharmacy", icon: LayoutDashboard },
-        { label: "Prescriptions", to: "/app/pharmacy/prescriptions", icon: FileText, badge: "9" },
-        { label: "Dispensing", to: "/app/pharmacy/dispensing", icon: Pill },
-        { label: "Inventory", to: "/app/pharmacy/inventory", icon: FolderLock },
-        { label: "Bills", to: "/app/pharmacy/bills", icon: Receipt },
+        { label: "Dashboard",     to: "/app/pharmacy",              icon: LayoutDashboard },
+        { label: "Prescriptions", to: "/app/pharmacy/prescriptions", icon: FileText },
+        { label: "Dispensing",    to: "/app/pharmacy/dispensing",    icon: Pill },
+        { label: "Inventory",     to: "/app/pharmacy/inventory",     icon: ClipboardList },
+        { label: "Bills",         to: "/app/pharmacy/bills",         icon: Receipt },
+        { label: "History",       to: "/app/pharmacy/history",       icon: History },
       ],
     },
   ],
@@ -153,6 +154,7 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
         { label: "Patient", to: "/app/caregiver/patient", icon: Users },
         { label: "Medication Schedule", to: "/app/caregiver/schedule", icon: Pill },
         { label: "Status Updates", to: "/app/caregiver/updates", icon: ClipboardList },
+        { label: "Photo Upload", to: "/app/caregiver/photo-upload", icon: HeartHandshake },
         { label: "Reminders", to: "/app/caregiver/reminders", icon: BellRing },
       ],
     },

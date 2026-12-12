@@ -17,6 +17,10 @@ export const listConsents = async (req, res, next) => {
       page: req.query.page,
       limit: req.query.limit,
       sort: "-createdAt",
+      populate: [
+        { path: "hospitalId", select: "name" },
+        { path: "grantedToId", select: "name email" },
+      ],
     });
     res.json({ success: true, ...result });
   } catch (err) {

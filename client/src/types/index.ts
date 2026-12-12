@@ -88,7 +88,7 @@ export interface Appointment {
   _id: string;
   patientId: { _id: string; name: string; email?: string } | string;
   doctorId: { _id: string; name: string } | string;
-  hospitalId: string;
+  hospitalId: { _id: string; name: string; address?: { city?: string; state?: string } } | string;
   departmentId?: string;
   slot: { date: string; startTime: string; endTime: string };
   reason?: string;
@@ -107,6 +107,26 @@ export interface PrescriptionItem {
   quantity?: number;
   instructions?: string;
   isDispensed?: boolean;
+}
+
+export interface PrescriptionStats {
+  total: number;
+  created: number;
+  approved: number;
+  partial: number;
+  dispensed: number;
+  awaitingDispensing: number;
+}
+
+export interface InvoiceStats {
+  total: number;
+  totalRevenue: number;
+  pending: number;
+  pendingAmount: number;
+  paid: number;
+  paidAmount: number;
+  refunded: number;
+  refundedAmount: number;
 }
 
 export interface Prescription {
@@ -145,8 +165,8 @@ export interface Consent {
   _id: string;
   patientId: string;
   grantedToType: "hospital" | "doctor" | "caregiver" | "lab" | "pharmacy";
-  grantedToId?: string;
-  hospitalId?: string;
+  grantedToId?: { _id: string; name: string; email?: string } | string;
+  hospitalId?: { _id: string; name: string } | string;
   role?: string;
   purpose: string;
   scope: string[];
@@ -166,16 +186,6 @@ export interface NotificationItem {
   createdAt?: string;
 }
 
-export interface Invoice {
-  _id: string;
-  patientId: string;
-  hospitalId: string;
-  type: string;
-  status: "unpaid" | "paid" | "cancelled";
-  totalAmount: number;
-  createdAt?: string;
-}
-
 export interface AuditLog {
   _id: string;
   actorId: string;
@@ -192,4 +202,315 @@ export interface PatientProfile {
   gender?: string;
   bloodGroup?: string;
   dateOfBirth?: string;
+}
+
+// ── Caregiver feature types (8.1–8.5) ────────────────────────────────────────
+
+export type CaregiverStatus = "active" | "revoked" | "expired";
+export type AuthorisedField = "medications" | "schedules" | "status_notes" | "photos" | "vitals";
+
+export interface CaregiverRecord {
+  _id: string;
+  userId: string | { _id: string; name: string; email: string };
+  patientId: string;
+  relation?: string;
+  authorisedFields: AuthorisedField[];
+  consentId: string;
+  status: CaregiverStatus;
+  inviteEmail?: string;
+  createdAt?: string;
+}
+
+export interface PatientView {
+  _id: string;
+  name: string;
+  email?: string;
+  relation?: string;
+  authorisedFields: AuthorisedField[];
+  consent: {
+    _id: string;
+    scope: string[];
+    status: ConsentStatus;
+    expiresAt: string;
+    purpose: string;
+  };
+  profile?: {
+    gender?: string;
+    bloodGroup?: string;
+    heightCm?: number;
+    weightKg?: number;
+    allergies?: string[];
+    chronicConditions?: string[];
+  };
+  recentPrescriptions?: {
+    _id: string;
+    status: string;
+    createdAt?: string;
+    items: {
+      medicineName: string;
+      dosage?: string;
+      frequency?: string;
+      duration?: string;
+      instructions?: string;
+    }[];
+  }[];
+}
+
+export interface ScheduleSlot {
+  time: string;
+  status: "pending" | "given" | "missed" | "skipped" | "unable_to_confirm";
+  takenAt?: string;
+  note?: string;
+  updatedBy?: string;
+  updatedAt?: string;
+}
+
+export interface MedicationSchedule {
+  _id: string;
+  patientId: string;
+  caregiverId?: string;
+  medicineName: string;
+  dosage?: string;
+  frequency?: string;
+  instructions?: string;
+  startDate: string;
+  endDate?: string;
+  todaySlots: ScheduleSlot[];
+  isActive: boolean;
+  createdAt?: string;
+}
+
+export interface CareNote {
+  _id: string;
+  patientId: string;
+  caregiverId: string;
+  consentId: string;
+  note: string;
+  category: "general" | "medication" | "vitals" | "behaviour" | "nutrition" | "other";
+  vitals?: {
+    temperature?: string;
+    bloodPressure?: string;
+    pulse?: string;
+    oxygenSaturation?: string;
+  };
+  isVisibleToDoctor: boolean;
+  createdAt?: string;
+}
+
+export interface AiMismatch {
+  field: string;
+  detected?: string;
+  expected?: string;
+  message: string;
+  severity: "info" | "warning" | "critical";
+}
+
+export interface PhotoReview {
+  _id: string;
+  patientId: string;
+  caregiverId: string;
+  consentId: string;
+  fileUrl: string;
+  mimeType?: string;
+  fileSize?: number;
+  title?: string;
+  extractedText?: string;
+  detectedMedicine?: string;
+  detectedStrength?: string;
+  prescriptionItemId?: string;
+  expectedMedicine?: string;
+  expectedStrength?: string;
+  hasMismatch: boolean;
+  mismatches: AiMismatch[];
+  aiDisclaimer?: string;
+  reviewStatus: "pending" | "resolved" | "escalated";
+  reviewedBy?: string;
+  reviewNote?: string;
+  reviewedAt?: string;
+  createdAt?: string;
+}
+
+export type PhotoRecord = PhotoReview;
+
+// ── Hospital Staff types ──────────────────────────────────────────────────────
+
+export type StaffRole = "doctor" | "nurse" | "lab_staff" | "pharmacist";
+
+export interface DoctorProfile {
+  _id: string;
+  userId: string;
+  hospitalId: string;
+  departmentId?: { _id: string; name: string } | string;
+  specialization?: string;
+  qualifications?: string;
+  experienceYears?: number;
+  consultationFee?: number;
+  consultMode?: "in-person" | "video" | "both";
+  bio?: string;
+  status?: "active" | "inactive";
+}
+
+export interface Department {
+  _id: string;
+  name: string;
+  hospitalId: string;
+  description?: string;
+  headDoctorId?: { _id: string; name: string; email?: string } | string | null;
+  createdAt?: string;
+  staffCount?: number;
+}
+
+export interface HospitalScheduleEntry {
+  doctor: {
+    _id: string;
+    userId: { _id: string; name: string; email?: string } | string;
+    departmentId?: { _id: string; name: string } | string;
+    specialization?: string;
+    consultationFee?: number;
+  };
+  schedules: DoctorSchedule[];
+}
+
+export interface DoctorSchedule {
+  _id: string;
+  doctorId: string;
+  dayOfWeek: number;   // 0=Sun … 6=Sat
+  startTime: string;   // HH:mm
+  endTime: string;
+  slotDurationMin: number;
+  isAvailable: boolean;
+}
+
+export interface StaffMember {
+  _id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  role: StaffRole;
+  hospitalId: string;
+  status: "active" | "inactive" | "pending";
+  createdAt?: string;
+  // enriched by API
+  doctorProfile?: DoctorProfile | null;
+  // form helpers
+  password?: string;
+  departmentId?: string;
+  specialization?: string;
+  qualifications?: string;
+  experienceYears?: number;
+  consultationFee?: number;
+  consultMode?: "in-person" | "video" | "both";
+  bio?: string;
+}
+
+export interface Medicine {
+  _id: string;
+  hospitalId: string;
+  name: string;
+  brandName?: string;
+  genericName?: string;
+  category?: string;
+  manufacturer?: string;
+  unit?: string;
+  stockQty: number;
+  lowStockThreshold: number;
+  batchNumber?: string;
+  expiryDate?: string;
+  price: number;
+  gstPercent: number;
+  requiresPrescription: boolean;
+  isActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface MedicineStats {
+  totalMedicines: number;
+  totalStock: number;
+  lowStockCount: number;
+  expiredCount: number;
+  outOfStockCount: number;
+}
+
+export type DispensingStatus =
+  | "pending"
+  | "processing"
+  | "partially_dispensed"
+  | "dispensed"
+  | "cancelled";
+
+export interface DispensingItem {
+  prescriptionItemId: string;
+  medicineId?: string;
+  medicineName: string;
+  quantityRequested: number;
+  quantityDispensed: number;
+  unitPrice: number;
+  isDispensed: boolean;
+}
+
+export interface DispensingRecord {
+  _id: string;
+  prescriptionId: string | Prescription;
+  patientId: string | { _id: string; name: string; email?: string };
+  hospitalId: string;
+  invoiceId?: string | Invoice;
+  pharmacistId: string | { _id: string; name: string };
+  status: DispensingStatus;
+  items: DispensingItem[];
+  totalAmount: number;
+  notes?: string;
+  cancelReason?: string;
+  createdAt?: string;
+}
+
+export interface InvoiceItem {
+  _id: string;
+  invoiceId: string;
+  description: string;
+  medicineId?: string;
+  quantity: number;
+  unitPrice: number;
+  gstPercent: number;
+  gstAmount: number;
+  amount: number;
+  totalAmount: number;
+  refId?: string;
+}
+
+// Extend Invoice with new fields
+export interface Invoice {
+  _id: string;
+  invoiceNumber?: string;
+  patientId: string | { _id: string; name: string; email?: string };
+  hospitalId: string;
+  prescriptionId?: string;
+  type: string;
+  status: "pending" | "unpaid" | "paid" | "failed" | "refunded";
+  subtotal?: number;
+  gstAmount?: number;
+  totalAmount: number;
+  paidAt?: string;
+  notes?: string;
+  generatedBy?: string | { _id: string; name: string };
+  createdAt?: string;
+}
+
+export type ReminderType = "medication" | "appointment" | "vitals_check" | "other";
+export type ReminderStatus = "active" | "done" | "dismissed" | "auto_stopped";
+
+export interface Reminder {
+  _id: string;
+  caregiverId: string;
+  patientId: string;
+  consentId: string;
+  title: string;
+  description?: string;
+  type: ReminderType;
+  scheduledAt: string;
+  repeatPattern: "none" | "daily" | "weekly";
+  status: ReminderStatus;
+  autoStoppedReason?: string;
+  notifyEmail?: boolean;
+  createdAt?: string;
 }

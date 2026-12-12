@@ -219,9 +219,13 @@ REST, base `/api`. All protected routes require `Authorization: Bearer <accessTo
 - `PATCH /consents/:id/revoke`
 
 ### AI
-- `POST /ai/summarise` — text/file → draft summary (labelled AI)
-- `POST /ai/transcribe` — audio file → text (multilingual)
-- `POST /ai/ocr` — image/pdf → text
+- `POST /ai/summarise` — free text → draft summary (labelled AI)
+- `POST /ai/summarise/:recordId` — stored record → draft summary
+- `POST /ai/upload-audio` — audio file → transcription (multilingual)
+- `POST /ai/upload-ocr` — image/pdf → extracted text
+- `PATCH /ai/patient-approve/:id` — patient review/correct/approve
+- `PATCH /ai/doctor-approve/:id` — doctor clinical approval
+- `GET /ai/records`, `GET /ai/records/:id`, `GET /ai/languages`, `GET /ai/mismatches`
 
 ### Notifications
 - `GET /notifications`

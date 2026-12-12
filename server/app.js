@@ -27,14 +27,17 @@ export function createApp() {
 
   if (config.env !== "test") app.use(morgan("dev"));
 
-  // Rate limit auth routes to slow brute-force attempts.
-  const authLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 50,
-    standardHeaders: true,
-    legacyHeaders: false,
-  });
-  app.use("/api/auth", authLimiter);
+  // Rate limit auth routes to slow brute-force attempts (disabled in tests,
+  // where many users are registered through /api/auth/register).
+  if (config.env !== "test") {
+    const authLimiter = rateLimit({
+      windowMs: 15 * 60 * 1000,
+      max: 50,
+      standardHeaders: true,
+      legacyHeaders: false,
+    });
+    app.use("/api/auth", authLimiter);
+  }
 
   // Serve uploaded files (protected route should be added for PHI in prod).
   app.use("/uploads", express.static(path.join(__dirname, "uploads")));

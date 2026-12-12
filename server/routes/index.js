@@ -13,6 +13,7 @@ import consentRoutes from "./consentRoutes.js";
 import aiRoutes from "./aiRoutes.js";
 import notificationRoutes from "./notificationRoutes.js";
 import auditRoutes from "./auditRoutes.js";
+import staffRoutes from "./staffRoutes.js";
 import userRoutes from "./userRoutes.js";
 import invoiceRoutes from "./invoiceRoutes.js";
 
@@ -36,6 +37,7 @@ router.use("/consents", consentRoutes);
 router.use("/ai", aiRoutes);
 router.use("/notifications", notificationRoutes);
 router.use("/audit-logs", auditRoutes);
+router.use("/staff", staffRoutes);
 router.use("/users", userRoutes);
 router.use("/invoices", invoiceRoutes);
 

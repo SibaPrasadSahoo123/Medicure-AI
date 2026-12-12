@@ -24,11 +24,22 @@ const schema = z
     email: z.string().email("Enter a valid email"),
     phone: z.string().min(7, "Enter a valid phone number"),
     role: z.enum(["patient", "caregiver", "hospital_admin"]),
+    // Hospital admin fields
+    hospitalName: z.string().min(2, "Hospital name is required").optional(),
+    hospitalRegNumber: z.string().min(2, "Registration number is required").optional(),
     password: z.string().min(6, "At least 6 characters"),
     confirm: z.string(),
     consent: z.literal(true, { errorMap: () => ({ message: "You must agree to continue" }) }),
   })
-  .refine(d => d.password === d.confirm, { message: "Passwords do not match", path: ["confirm"] });
+  .refine(d => d.password === d.confirm, { message: "Passwords do not match", path: ["confirm"] })
+  .refine(
+    d => d.role !== "hospital_admin" || !!d.hospitalName,
+    { message: "Hospital name is required", path: ["hospitalName"] }
+  )
+  .refine(
+    d => d.role !== "hospital_admin" || !!d.hospitalRegNumber,
+    { message: "Registration number is required", path: ["hospitalRegNumber"] }
+  );
 type FormData = z.infer<typeof schema>;
 
 const ROLE_OPTIONS: { value: Role; label: string; desc: string }[] = [
@@ -67,6 +78,10 @@ export default function Register() {
         password: data.password,
         role: data.role,
         phone: data.phone,
+        ...(data.role === "hospital_admin" && {
+          hospitalName: data.hospitalName,
+          hospitalRegNumber: data.hospitalRegNumber,
+        }),
       });
       toast.success(`Account created! Welcome, ${user.name.split(" ")[0]}.`);
       navigate(roleDashboardPath(user.role));
@@ -205,6 +220,43 @@ export default function Register() {
             <p className="rounded-xl border border-border bg-muted/30 px-3.5 py-2.5 text-xs text-muted-foreground">
               {ROLE_OPTIONS.find(r => r.value === role)?.desc}
             </p>
+
+            {/* Hospital fields — only shown for hospital_admin */}
+            {role === "hospital_admin" && (
+              <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-4">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                  Hospital details
+                </p>
+                <div className="space-y-1.5">
+                  <Label htmlFor="hospitalName" className="text-sm font-semibold">Hospital name</Label>
+                  <Input
+                    id="hospitalName"
+                    placeholder="e.g. Apollo Hospital Bhubaneswar"
+                    className="h-11"
+                    {...register("hospitalName")}
+                  />
+                  {errors.hospitalName && (
+                    <p className="text-xs text-destructive">{errors.hospitalName.message}</p>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="hospitalRegNumber" className="text-sm font-semibold">Registration number</Label>
+                  <Input
+                    id="hospitalRegNumber"
+                    placeholder="e.g. HOSP-OD-2024-001"
+                    className="h-11"
+                    {...register("hospitalRegNumber")}
+                  />
+                  {errors.hospitalRegNumber && (
+                    <p className="text-xs text-destructive">{errors.hospitalRegNumber.message}</p>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Your hospital will be created with <strong>pending</strong> status. A super admin
+                  approves it before staff can be added.
+                </p>
+              </div>
+            )}
 
             {/* Password */}
             <div className="space-y-1.5">
