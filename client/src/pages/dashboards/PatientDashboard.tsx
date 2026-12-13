@@ -103,7 +103,7 @@ export default function PatientDashboard() {
     (a) => ["pending", "confirmed"].includes(a.status) && String(a.slot.date).slice(0, 10) >= todayStr
   );
   const activeConsents = data.consents.items.filter((c) => c.status === "active");
-  const unpaid = data.invoices.items.filter((i) => i.status === "unpaid");
+  const unpaid = data.invoices.items.filter((i) => i.status === "pending");
 
   const stats: Stat[] = [
     { label: "Upcoming Appointments", value: String(upcoming.length), icon: "CalendarDays" },
@@ -113,13 +113,26 @@ export default function PatientDashboard() {
   ];
 
   const apptColumns: Column<Appointment>[] = [
+    { key: "hospital", header: "Hospital", render: (r) => {
+      if (typeof r.hospitalId === "object" && r.hospitalId !== null) return r.hospitalId.name;
+      return "—";
+    }},
     { key: "doctor", header: "Doctor", render: (r) => nameOf(r.doctorId) },
     { key: "time", header: "Date · Time", render: (r) => `${r.slot.date.slice(0, 10)} · ${r.slot.startTime}` },
     { key: "status", header: "Status", render: (r) => <AppointmentStatusBadge status={r.status} /> },
   ];
 
   const consentColumns: Column<Consent>[] = [
-    { key: "grantedToType", header: "Granted to", render: (r) => `${r.grantedToType}${r.hospitalId ? "" : ""}` },
+    { key: "grantedToType", header: "Granted to", render: (r) => {
+      // Show hospital name if available, else grantee name, else just the type
+      if (r.hospitalId && typeof r.hospitalId === "object") {
+        return <span>{r.hospitalId.name} <span className="text-xs text-muted-foreground capitalize">({r.grantedToType})</span></span>;
+      }
+      if (r.grantedToId && typeof r.grantedToId === "object") {
+        return <span>{r.grantedToId.name} <span className="text-xs text-muted-foreground capitalize">({r.grantedToType})</span></span>;
+      }
+      return <span className="capitalize">{r.grantedToType}</span>;
+    }},
     { key: "purpose", header: "Purpose", render: (r) => r.purpose },
     { key: "scope", header: "Scope", render: (r) => <span className="text-xs text-muted-foreground">{r.scope.join(", ")}</span> },
     { key: "expiresAt", header: "Expires", render: (r) => r.expiresAt.slice(0, 10) },

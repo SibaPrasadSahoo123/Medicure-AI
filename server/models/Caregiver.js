@@ -12,6 +12,7 @@ const caregiverSchema = new mongoose.Schema(
     },
     consentId: { type: mongoose.Schema.Types.ObjectId, ref: "PatientConsent", required: true },
     status: { type: String, enum: ["active", "revoked", "expired"], default: "active" },
+    revokedAt: { type: Date },
   },
   { timestamps: true }
 );

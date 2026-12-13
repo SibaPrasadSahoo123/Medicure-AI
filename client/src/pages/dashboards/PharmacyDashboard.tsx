@@ -1,139 +1,165 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Pill, Receipt } from "lucide-react";
-import { toast } from "sonner";
-import { PageHeader } from "@/components/shared/PageHeader";
+import {
+  ArrowRight,
+  Boxes,
+  Package,
+  Pill,
+  Receipt,
+  TrendingDown,
+  AlertTriangle,
+  FileText,
+  ClipboardList,
+} from "lucide-react";
+import { PageHeader }              from "@/components/shared/PageHeader";
+import { StatCard }                from "@/components/shared/StatCard";
+import { DataTable, type Column }  from "@/components/shared/DataTable";
 import { StatGridLoader, SectionLoader } from "@/components/shared/SectionLoader";
-import { ErrorState } from "@/components/shared/ErrorState";
-import { StatCard } from "@/components/shared/StatCard";
-import { DataTable, type Column } from "@/components/shared/DataTable";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { PrescriptionStatusBadge } from "@/components/shared/StatusBadge";
-import { useApi } from "@/hooks/useApi";
-import { pharmacyService, prescriptionsService, invoicesService } from "@/services/resources";
-import { apiErrorMessage } from "@/services/api";
-import { getIcon } from "@/lib/icons";
-import { money, formatDate } from "@/lib/format";
-import type { Invoice, ListResponse, Prescription } from "@/types";
-import type { Stat } from "@/data/demo";
+import { ErrorState }              from "@/components/shared/ErrorState";
+import { Card }                    from "@/components/ui/card";
+import { Button }                  from "@/components/ui/button";
+import { PrescriptionStatusBadge, InvoiceStatusBadge } from "@/components/shared/StatusBadge";
+import { useApi }                  from "@/hooks/useApi";
+import { pharmacyService }         from "@/services/resources";
+import { money, formatDate, nameOf } from "@/lib/format";
+import type { Prescription, Invoice, MedicineStats, ListResponse, Medicine } from "@/types";
 
-interface Bundle {
-  prescriptions: ListResponse<Prescription>;
-  invoices: ListResponse<Invoice>;
+interface DashboardBundle {
+  rxList:    ListResponse<Prescription>;
+  invoices:  ListResponse<Invoice>;
+  stats:     MedicineStats;
+  medicines: ListResponse<Medicine>;
 }
 
 export default function PharmacyDashboard() {
-  const [acting, setActing] = useState<string | null>(null);
-  const { data, loading, error, refetch } = useApi<Bundle>(async () => {
-    const [prescriptions, invoices] = await Promise.all([
-      pharmacyService.listPrescriptions({ limit: 100 }),
-      invoicesService.list({ limit: 100 }),
+  const { data, loading, error, refetch } = useApi<DashboardBundle>(async () => {
+    const [rxList, invoices, statsRes, medicines] = await Promise.all([
+      pharmacyService.listPrescriptions({ limit: 10, status: "approved" }),
+      pharmacyService.listInvoices({ limit: 8 }),
+      pharmacyService.getInventoryStats(),
+      pharmacyService.listMedicines({ limit: 5, lowStock: "true" }),
     ]);
-    return { prescriptions, invoices };
-  });
-
-  const dispense = async (id: string) => {
-    setActing(id);
-    try {
-      const detail = await prescriptionsService.get(id);
-      const items = detail.items.map((i) => ({ medicineName: i.medicineName, quantity: i.quantity ?? 1 }));
-      await pharmacyService.dispense({ prescriptionId: id, items });
-      toast.success("Medicines dispensed · invoice generated");
-      refetch();
-    } catch (e) {
-      toast.error(apiErrorMessage(e, "Failed to dispense"));
-    } finally {
-      setActing(null);
-    }
-  };
+    return { rxList, invoices, stats: statsRes.stats, medicines };
+  }, []);
 
   if (loading) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Pharmacy" />
+        <PageHeader title="Pharmacy Dashboard" />
         <StatGridLoader />
         <SectionLoader lines={5} />
       </div>
     );
   }
   if (error || !data) {
-    return (
-      <div className="space-y-6">
-        <PageHeader title="Pharmacy" />
-        <ErrorState message={error ?? "Failed to load"} onRetry={refetch} />
-      </div>
-    );
+    return <ErrorState message={error ?? "Failed to load"} onRetry={refetch} />;
   }
 
-  const approved = data.prescriptions.items.filter((p) => p.status === "approved").length;
-  const dispensed = data.prescriptions.items.filter((p) => p.status === "dispensed").length;
-  const partial = data.prescriptions.items.filter((p) => p.status === "partial").length;
-  const pharmacyInvoices = data.invoices.items.filter((i) => i.type === "pharmacy");
+  const { rxList, invoices, stats, medicines } = data;
 
-  const stats: Stat[] = [
-    { label: "Pending Dispense", value: String(approved), icon: "FileText" },
-    { label: "Dispensed", value: String(dispensed), icon: "Pill" },
-    { label: "Partial", value: String(partial), icon: "ClipboardList" },
-    { label: "Pharmacy Bills", value: String(pharmacyInvoices.length), icon: "Receipt" },
+  // ── Prescription stats ──────────────────────────────────────────
+  const pendingRx   = rxList.total;
+  const totalSales  = invoices.items.reduce((s, i) => s + i.totalAmount, 0);
+
+  const rxColumns: Column<Prescription>[] = [
+    { key: "id",     header: "Rx ID",    render: r => <span className="font-mono text-xs">{r._id.slice(-6).toUpperCase()}</span> },
+    { key: "patient",header: "Patient",  render: r => <span className="text-sm">{nameOf(r.patientId)}</span> },
+    { key: "doctor", header: "Doctor",   render: r => <span className="text-xs text-muted-foreground">{nameOf(r.doctorId)}</span> },
+    { key: "date",   header: "Date",     render: r => <span className="text-xs">{formatDate(r.createdAt)}</span> },
+    { key: "status", header: "Status",   render: r => <PrescriptionStatusBadge status={r.status} /> },
+    { key: "action", header: "",         className: "text-right",
+      render: _r => (
+        <Button asChild size="sm" variant="outline">
+          <Link to="/app/pharmacy/dispensing">Dispense</Link>
+        </Button>
+      ),
+    },
   ];
 
-  const columns: Column<Prescription>[] = [
-    { key: "id", header: "ID", render: (r) => <span className="font-mono text-xs">{r._id.slice(-6).toUpperCase()}</span> },
-    { key: "date", header: "Created", render: (r) => formatDate(r.createdAt) },
-    { key: "status", header: "Status", render: (r) => <PrescriptionStatusBadge status={r.status} /> },
-    {
-      key: "actions",
-      header: "",
-      className: "text-right",
-      render: (r) =>
-        ["approved", "partial"].includes(r.status) ? (
-          <Button size="sm" disabled={acting === r._id} onClick={() => dispense(r._id)}>
-            {acting === r._id ? "Dispensing…" : "Dispense"}
-          </Button>
-        ) : (
-          <span className="text-xs text-muted-foreground">{r.status === "dispensed" ? "Dispensed" : "—"}</span>
-        ),
-    },
+  const invoiceColumns: Column<Invoice>[] = [
+    { key: "inv",    header: "Invoice",  render: r => <span className="font-mono text-xs">{r.invoiceNumber ?? r._id.slice(-6).toUpperCase()}</span> },
+    { key: "patient",header: "Patient",  render: r => <span className="text-sm">{nameOf(r.patientId)}</span> },
+    { key: "date",   header: "Date",     render: r => <span className="text-xs">{formatDate(r.createdAt)}</span> },
+    { key: "amount", header: "Amount",   render: r => <span className="font-semibold">{money(r.totalAmount)}</span> },
+    { key: "status", header: "Status",   render: r => <InvoiceStatusBadge status={r.status} /> },
   ];
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Pharmacy" description="Authorised prescriptions — dispense medicines and generate bills." actions={<Pill className="h-4 w-4" />} />
+      <PageHeader
+        title="Pharmacy Dashboard"
+        description="Medicine inventory, prescriptions, dispensing, and billing at a glance."
+        actions={<Pill className="h-4 w-4 text-primary" />}
+      />
 
+      {/* ── Stats grid ── */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((s, i) => (
-          <StatCard key={s.label} label={s.label} value={s.value} icon={getIcon(s.icon)} accent={i % 2 === 0 ? "navy" : "teal"} />
-        ))}
+        <StatCard label="Total Medicines"       value={String(stats.totalMedicines)}  icon={Package}      accent="navy" />
+        <StatCard label="Available Stock (units)"value={String(stats.totalStock)}     icon={Boxes}        accent="teal" />
+        <StatCard label="Low Stock Items"        value={String(stats.lowStockCount)}  icon={TrendingDown}  accent="navy" />
+        <StatCard label="Expired Medicines"      value={String(stats.expiredCount)}   icon={AlertTriangle} accent="teal" />
       </div>
 
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <StatCard label="Pending Prescriptions" value={String(pendingRx)}        icon={FileText}       accent="navy" />
+        <StatCard label="Pending Invoices"       value={String(invoices.total)}   icon={Receipt}        accent="teal" />
+        <StatCard label="Total Sales (session)"  value={money(totalSales)}        icon={ClipboardList}  accent="navy" />
+      </div>
+
+      {/* ── Prescriptions pending dispense ── */}
       <Card className="p-5">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-base font-semibold">Prescriptions to Dispense</h2>
-          <Button asChild variant="ghost" size="sm"><Link to="/app/pharmacy/prescriptions">All <ArrowRight className="h-3.5 w-3.5" /></Link></Button>
+          <div className="flex items-center gap-2">
+            <FileText className="h-4 w-4 text-primary" />
+            <h2 className="text-base font-semibold">Prescriptions Awaiting Dispensing</h2>
+          </div>
+          <Button asChild variant="ghost" size="sm">
+            <Link to="/app/pharmacy/prescriptions">All prescriptions <ArrowRight className="ml-1 h-3.5 w-3.5" /></Link>
+          </Button>
         </div>
-        <DataTable columns={columns} data={data.prescriptions.items} empty="No prescriptions ready to dispense." />
+        <DataTable columns={rxColumns} data={rxList.items} empty="No prescriptions pending dispensing." />
       </Card>
 
-      <Card className="p-5">
-        <div className="mb-3 flex items-center gap-2">
-          <Receipt className="h-4 w-4 text-secondary" />
-          <h2 className="text-base font-semibold">Pharmacy Bills</h2>
-        </div>
-        {pharmacyInvoices.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No bills generated yet.</p>
-        ) : (
+      {/* ── Low-stock medicines alert ── */}
+      {medicines.items.length > 0 && (
+        <Card className="p-5 border-amber-300/60 bg-amber-50/40 dark:bg-amber-950/20">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <TrendingDown className="h-4 w-4 text-amber-600" />
+              <h2 className="text-base font-semibold text-amber-800 dark:text-amber-400">Low Stock Alert</h2>
+            </div>
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/app/pharmacy/inventory?lowStock=true">View all <ArrowRight className="ml-1 h-3.5 w-3.5" /></Link>
+            </Button>
+          </div>
           <div className="space-y-2">
-            {pharmacyInvoices.map((inv) => (
-              <div key={inv._id} className="flex items-center justify-between rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm">
-                <span className="font-mono text-xs text-muted-foreground">{inv._id.slice(-6).toUpperCase()}</span>
-                <span className="text-xs text-muted-foreground">{formatDate(inv.createdAt)}</span>
-                <span className="font-semibold">{money(inv.totalAmount)}</span>
-                <span className="text-xs text-muted-foreground">{inv.status}</span>
+            {medicines.items.map(med => (
+              <div key={med._id} className="flex items-center justify-between rounded-lg border border-amber-200 bg-white/70 dark:bg-muted/30 px-3 py-2 text-sm">
+                <div>
+                  <span className="font-medium">{med.name}</span>
+                  {med.genericName && <span className="ml-2 text-xs text-muted-foreground">({med.genericName})</span>}
+                </div>
+                <div className="flex items-center gap-4 text-xs">
+                  <span className="text-muted-foreground">{med.category ?? "—"}</span>
+                  <span className="font-semibold text-amber-700">Stock: {med.stockQty} {med.unit}</span>
+                </div>
               </div>
             ))}
           </div>
-        )}
+        </Card>
+      )}
+
+      {/* ── Recent invoices ── */}
+      <Card className="p-5">
+        <div className="mb-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Receipt className="h-4 w-4 text-secondary" />
+            <h2 className="text-base font-semibold">Recent Invoices</h2>
+          </div>
+          <Button asChild variant="ghost" size="sm">
+            <Link to="/app/pharmacy/bills">All bills <ArrowRight className="ml-1 h-3.5 w-3.5" /></Link>
+          </Button>
+        </div>
+        <DataTable columns={invoiceColumns} data={invoices.items} empty="No invoices generated yet." />
       </Card>
     </div>
   );

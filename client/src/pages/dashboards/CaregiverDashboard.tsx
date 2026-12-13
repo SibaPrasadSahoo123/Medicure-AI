@@ -12,20 +12,11 @@ import { useApi } from "@/hooks/useApi";
 import { caregiversService, consentsService } from "@/services/resources";
 import { getIcon } from "@/lib/icons";
 import { formatDate } from "@/lib/format";
-import type { Consent, ListResponse } from "@/types";
+import type { Consent, ListResponse, CaregiverRecord } from "@/types";
 import type { Stat } from "@/data/demo";
 
-interface CaregiverRow {
-  _id: string;
-  userId: string;
-  patientId: string;
-  relation?: string;
-  authorisedFields: string[];
-  status: string;
-}
-
 interface Bundle {
-  caregivers: ListResponse<CaregiverRow>;
+  caregivers: ListResponse<CaregiverRecord>;
   consents: ListResponse<Consent>;
 }
 
@@ -108,7 +99,9 @@ export default function CaregiverDashboard() {
               {data.caregivers.items.map((c) => (
                 <div key={c._id} className="flex items-center justify-between rounded-lg border border-border bg-muted/30 px-3 py-2.5 text-sm">
                   <div>
-                    <span className="font-medium">Patient</span>
+                    <span className="font-medium">
+                      {typeof c.userId === "object" ? c.userId.name : "Patient"}
+                    </span>
                     <span className="text-muted-foreground"> · {c.relation ?? "Caregiver"}</span>
                   </div>
                   <div className="flex flex-wrap gap-1">

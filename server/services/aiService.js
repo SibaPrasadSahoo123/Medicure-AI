@@ -102,7 +102,7 @@ const mockProvider = {
   async summarise({ text }) {
     return {
       summary:
-        "[MOCK AI SUMMARY — draft for review]\n\n" +
+        "[AI-generated draft] [MOCK]\n\n" +
         "The patient's submitted documents indicate borderline elevated LDL " +
         "cholesterol (138 mg/dL) and mildly elevated blood pressure (128/84 mmHg). " +
         "The patient also reports exertional chest discomfort. " +

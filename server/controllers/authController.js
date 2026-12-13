@@ -1,5 +1,6 @@
 import { User } from "../models/User.js";
 import { Patient } from "../models/Patient.js";
+import { Hospital } from "../models/Hospital.js";
 import { HospitalMembership } from "../models/HospitalMembership.js";
 import { hashPassword, comparePassword } from "../utils/hash.js";
 import { signAccessToken, signRefreshToken, verifyRefreshToken, tokenPayloadFor } from "../utils/jwt.js";
@@ -14,10 +15,26 @@ import { auditService } from "../services/auditService.js";
  */
 export const register = async (req, res, next) => {
   try {
-    const { name, email, password, phone, role, hospitalId } = req.body;
+    const { name, email, password, phone, role, hospitalId, hospitalName, hospitalRegNumber } = req.body;
 
     const existing = await User.findOne({ email });
     if (existing) throw ApiError.conflict("Email already registered");
+
+    // For hospital_admin self-registration without an existing hospital,
+    // create the hospital first (status "pending") so the user gets a hospitalId.
+    let resolvedHospitalId = hospitalId;
+    if (role === "hospital_admin" && !hospitalId && hospitalName) {
+      // Check for duplicate registration number
+      const existing = await Hospital.findOne({ registrationNumber: hospitalRegNumber });
+      if (existing) throw ApiError.conflict("A hospital with that registration number already exists");
+
+      const hospital = await Hospital.create({
+        name: hospitalName,
+        registrationNumber: hospitalRegNumber,
+        status: "pending",
+      });
+      resolvedHospitalId = hospital._id;
+    }
 
     const user = await User.create({
       name,
@@ -25,8 +42,13 @@ export const register = async (req, res, next) => {
       password: await hashPassword(password),
       phone,
       role,
-      hospitalId: role === "hospital_admin" ? hospitalId : undefined,
+      hospitalId: role === "hospital_admin" ? resolvedHospitalId : undefined,
     });
+
+    // Link admin to their hospital
+    if (role === "hospital_admin" && resolvedHospitalId) {
+      await Hospital.findByIdAndUpdate(resolvedHospitalId, { hospitalAdminId: user._id });
+    }
 
     // Create a patient profile for patient users.
     if (role === "patient") {
@@ -34,10 +56,10 @@ export const register = async (req, res, next) => {
     }
 
     // If hospital staff, record the membership.
-    if (["doctor", "nurse", "lab_staff", "pharmacist", "hospital_admin"].includes(role) && hospitalId) {
+    if (["doctor", "nurse", "lab_staff", "pharmacist", "hospital_admin"].includes(role) && resolvedHospitalId) {
       await HospitalMembership.create({
         userId: user._id,
-        hospitalId,
+        hospitalId: resolvedHospitalId,
         role,
         status: role === "hospital_admin" ? "active" : "inactive",
         addedBy: user._id,

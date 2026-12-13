@@ -17,6 +17,7 @@ import { Notification } from "../models/Notification.js";
 import { Medicine } from "../models/Medicine.js";
 import { Invoice } from "../models/Invoice.js";
 import { InvoiceItem } from "../models/InvoiceItem.js";
+import { DispensingRecord } from "../models/DispensingRecord.js";
 import { Caregiver } from "../models/Caregiver.js";
 import { hashPassword } from "../utils/hash.js";
 
@@ -37,7 +38,7 @@ const MODELS_TO_CLEAR = [
   User, Hospital, Patient, Department, Doctor, DoctorSchedule, HospitalMembership,
   Appointment, Consultation, Prescription, PrescriptionItem,
   LabOrder, LabResult, PatientConsent, Notification, Medicine,
-  Invoice, InvoiceItem, Caregiver,
+  Invoice, InvoiceItem, Caregiver, DispensingRecord,
 ];
 
 async function seed() {
@@ -175,13 +176,28 @@ async function seed() {
     doctorId: u.doctor._id,
     hospitalId: hospital._id,
     consultationId: consultation._id,
+    status: "dispensed",
+    approvedBy: u.doctor._id,
+    approvedAt: new Date(),
+  });
+  const rxItems = await PrescriptionItem.insertMany([
+    { prescriptionId: rx._id, medicineName: "Aspirin 75mg", dosage: "1 tablet", frequency: "Once daily", duration: "30 days", quantity: 30, instructions: "After food", isDispensed: true },
+    { prescriptionId: rx._id, medicineName: "Atorvastatin 10mg", dosage: "1 tablet", frequency: "At night", duration: "30 days", quantity: 30, isDispensed: true },
+  ]);
+
+  // A fresh approved prescription awaiting pharmacy dispensing.
+  const rx2 = await Prescription.create({
+    patientId: u.patient._id,
+    doctorId: u.doctor._id,
+    hospitalId: hospital._id,
+    consultationId: consultation._id,
     status: "approved",
     approvedBy: u.doctor._id,
     approvedAt: new Date(),
   });
   await PrescriptionItem.insertMany([
-    { prescriptionId: rx._id, medicineName: "Aspirin 75mg", dosage: "1 tablet", frequency: "Once daily", duration: "30 days", quantity: 30, instructions: "After food" },
-    { prescriptionId: rx._id, medicineName: "Atorvastatin 10mg", dosage: "1 tablet", frequency: "At night", duration: "30 days", quantity: 30 },
+    { prescriptionId: rx2._id, medicineName: "Metformin 500mg", dosage: "1 tablet", frequency: "Twice daily", duration: "30 days", quantity: 60, instructions: "After meals" },
+    { prescriptionId: rx2._id, medicineName: "Omeprazole 20mg", dosage: "1 capsule", frequency: "Once daily", duration: "14 days", quantity: 14, instructions: "Before breakfast" },
   ]);
 
   // Lab order + completed result.
@@ -213,23 +229,51 @@ async function seed() {
     orderedBy: u.doctor._id,
   });
 
-  // Pharmacy: medicine catalogue + an invoice (dispensed earlier prescription).
-  await Medicine.create({ hospitalId: hospital._id, name: "Aspirin 75mg", genericName: "Aspirin", category: "Antiplatelet", unit: "tablet", stockQty: 240, price: 2, manufacturer: "Acme" });
-  await Medicine.create({ hospitalId: hospital._id, name: "Atorvastatin 10mg", genericName: "Atorvastatin", unit: "tablet", stockQty: 120, price: 4, manufacturer: "Acme" });
-  await Medicine.create({ hospitalId: hospital._id, name: "Metformin 500mg", unit: "tablet", stockQty: 6, price: 3 });
+  // Pharmacy: medicine catalogue with full inventory fields.
+  const meds = await Medicine.insertMany([
+    { hospitalId: hospital._id, name: "Aspirin 75mg", brandName: "Ecosprin", genericName: "Aspirin", category: "Antiplatelet", unit: "tablet", stockQty: 240, lowStockThreshold: 50, batchNumber: "ASP-2026-04", expiryDate: new Date("2028-03-31"), price: 2, gstPercent: 12, requiresPrescription: true, manufacturer: "Acme", isActive: true },
+    { hospitalId: hospital._id, name: "Atorvastatin 10mg", brandName: "Storvas", genericName: "Atorvastatin", category: "Cardiac", unit: "tablet", stockQty: 120, lowStockThreshold: 40, batchNumber: "ATV-2026-07", expiryDate: new Date("2027-11-30"), price: 4, gstPercent: 12, requiresPrescription: true, manufacturer: "Acme", isActive: true },
+    { hospitalId: hospital._id, name: "Metformin 500mg", brandName: "Glycomet", genericName: "Metformin", category: "Antidiabetic", unit: "tablet", stockQty: 6, lowStockThreshold: 30, batchNumber: "MET-2026-02", expiryDate: new Date("2027-08-31"), price: 3, gstPercent: 5, requiresPrescription: true, manufacturer: "Acme", isActive: true },
+    { hospitalId: hospital._id, name: "Paracetamol 500mg", brandName: "Crocin", genericName: "Paracetamol", category: "Analgesic", unit: "tablet", stockQty: 500, lowStockThreshold: 100, batchNumber: "PCM-2026-09", expiryDate: new Date("2029-01-31"), price: 1.5, gstPercent: 5, requiresPrescription: false, manufacturer: "Acme", isActive: true },
+    { hospitalId: hospital._id, name: "Amoxicillin 500mg", brandName: "Mox", genericName: "Amoxicillin", category: "Antibiotic", unit: "capsule", stockQty: 85, lowStockThreshold: 25, batchNumber: "AMX-2026-11", expiryDate: new Date("2028-06-30"), price: 13, gstPercent: 12, requiresPrescription: true, manufacturer: "Acme", isActive: true },
+    { hospitalId: hospital._id, name: "Cetirizine 10mg", brandName: "Zyrtec", genericName: "Cetirizine", category: "Antihistamine", unit: "tablet", stockQty: 200, lowStockThreshold: 50, batchNumber: "CTZ-2025-03", expiryDate: new Date("2026-01-31"), price: 2.5, gstPercent: 5, requiresPrescription: false, manufacturer: "Acme", isActive: true },
+    { hospitalId: hospital._id, name: "Omeprazole 20mg", brandName: "Prilosec", genericName: "Omeprazole", category: "Gastrointestinal", unit: "capsule", stockQty: 18, lowStockThreshold: 30, batchNumber: "OMP-2026-06", expiryDate: new Date("2028-02-28"), price: 6, gstPercent: 12, requiresPrescription: true, manufacturer: "Acme", isActive: true },
+    { hospitalId: hospital._id, name: "Vitamin D3 60000 IU", brandName: "Uprise D3", genericName: "Cholecalciferol", category: "Vitamins & Supplements", unit: "syrup", stockQty: 45, lowStockThreshold: 15, batchNumber: "VTD-2026-01", expiryDate: new Date("2027-05-31"), price: 85, gstPercent: 12, requiresPrescription: false, manufacturer: "Acme", isActive: true },
+  ]);
+  const asp = meds[0], atv = meds[1];
 
-  const invoice = await Invoice.create({
+  const invoice = new Invoice({
     patientId: u.patient._id,
     hospitalId: hospital._id,
+    prescriptionId: rx._id,
     type: "pharmacy",
-    status: "unpaid",
-    totalAmount: 180,
+    status: "pending",
+    subtotal: 180,
+    gstAmount: 21.6,
+    totalAmount: 201.6,
     generatedBy: u.pharmacist._id,
   });
+  await invoice.save();
   await InvoiceItem.insertMany([
-    { invoiceId: invoice._id, description: "Aspirin 75mg x30", quantity: 30, unitPrice: 2, amount: 60, refId: String(rx._id) },
-    { invoiceId: invoice._id, description: "Atorvastatin 10mg x30", quantity: 30, unitPrice: 4, amount: 120, refId: String(rx._id) },
+    { invoiceId: invoice._id, description: "Aspirin 75mg", medicineId: asp._id, quantity: 30, unitPrice: 2, gstPercent: 12, gstAmount: 7.2, amount: 60, totalAmount: 67.2, refId: String(rx._id) },
+    { invoiceId: invoice._id, description: "Atorvastatin 10mg", medicineId: atv._id, quantity: 30, unitPrice: 4, gstPercent: 12, gstAmount: 14.4, amount: 120, totalAmount: 134.4, refId: String(rx._id) },
   ]);
+
+  // A completed dispensing record for history (past dispense).
+  await DispensingRecord.create({
+    prescriptionId: rx._id,
+    patientId: u.patient._id,
+    hospitalId: hospital._id,
+    invoiceId: invoice._id,
+    pharmacistId: u.pharmacist._id,
+    status: "dispensed",
+    items: [
+      { prescriptionItemId: rxItems[0]._id, medicineId: asp._id, medicineName: "Aspirin 75mg", quantityRequested: 30, quantityDispensed: 30, unitPrice: 2, isDispensed: true },
+      { prescriptionItemId: rxItems[1]._id, medicineId: atv._id, medicineName: "Atorvastatin 10mg", quantityRequested: 30, quantityDispensed: 30, unitPrice: 4, isDispensed: true },
+    ],
+    totalAmount: 201.6,
+    notes: "Seeded demo dispense",
+  });
 
   // Notifications for the patient.
   await Notification.create({ userId: u.patient._id, type: "appointment.status", title: "Appointment confirmed", message: "Your appointment for today 10:30 is confirmed.", link: "/app/patient" });
