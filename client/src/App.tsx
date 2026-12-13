@@ -3,6 +3,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/context/AuthContext";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 
 // Public pages
 import Landing from "@/pages/Landing";
@@ -83,6 +84,7 @@ import { RequireRole, RoleRedirect } from "@/routes/RequireRole";
 export default function App() {
   return (
     <BrowserRouter>
+      <ErrorBoundary>
       <AuthProvider>
         <TooltipProvider>
           <Routes>
@@ -153,6 +155,9 @@ export default function App() {
               } />
               <Route path="doctor/queue" element={
                 <RequireRole roles={["doctor"]}><Queue /></RequireRole>
+              } />
+              <Route path="doctor/consultations" element={
+                <RequireRole roles={["doctor"]}><DoctorHistory /></RequireRole>
               } />
               <Route path="doctor/ai-summaries" element={
                 <RequireRole roles={["doctor"]}><DoctorAiApproval /></RequireRole>
@@ -333,6 +338,7 @@ export default function App() {
           <Toaster />
         </TooltipProvider>
       </AuthProvider>
+      </ErrorBoundary>
     </BrowserRouter>
   );
 }

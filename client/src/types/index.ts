@@ -129,6 +129,53 @@ export interface InvoiceStats {
   refundedAmount: number;
 }
 
+// ── Doctor Dashboard types ────────────────────────────────────────────────────
+
+export interface DoctorDashboardStats {
+  todayTotal: number;
+  waitingNow: number;
+  inConsultation: number;
+  completedToday: number;
+  pendingRxCount: number;
+  pendingLabCount: number;
+  totalPatients: number;
+  weekScheduleDays: number;
+}
+
+export interface DoctorDashboardBundle {
+  success: boolean;
+  stats: DoctorDashboardStats;
+  todayQueue: Appointment[];
+  upcomingAppointments: Appointment[];
+  pendingRx: Prescription[];
+  pendingLabResults: LabResult[];
+  recentConsultations: Consultation[];
+  weekSchedule: DoctorSchedule[];
+}
+
+export interface Consultation {
+  _id: string;
+  appointmentId: string | Appointment;
+  patientId: string | { _id: string; name: string; email?: string };
+  doctorId: string;
+  hospitalId: string;
+  notes?: string;
+  diagnosis?: string;
+  followUpPlan?: string;
+  status: "draft" | "completed";
+  startedAt?: string;
+  endedAt?: string;
+  createdAt?: string;
+}
+
+export interface DoctorPatientContext {
+  success: boolean;
+  appointments: Appointment[];
+  prescriptions: Prescription[];
+  labOrders: LabOrder[];
+  consultations: Consultation[];
+}
+
 export interface Prescription {
   _id: string;
   patientId: string;
@@ -153,7 +200,7 @@ export interface LabOrder {
 
 export interface LabResult {
   _id: string;
-  labOrderId: string;
+  labOrderId: string | { _id: string; testName?: string; patientId?: { _id: string; name: string } | string; status?: string };
   patientId: string;
   resultData?: Record<string, unknown>;
   status: string;

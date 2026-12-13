@@ -8,12 +8,15 @@ import type {
   Department,
   DispensingRecord,
   Doctor,
+  DoctorDashboardBundle,
+  DoctorPatientContext,
   DoctorProfile,
   DoctorSchedule,
   HospitalScheduleEntry,
   Hospital,
   Invoice,
   InvoiceItem,
+  InvoiceStats,
   LabOrder,
   LabResult,
   ListResponse,
@@ -27,7 +30,6 @@ import type {
   Prescription,
   PrescriptionItem,
   PrescriptionStats,
-  InvoiceStats,
   AiMismatch,
   Reminder,
   StaffMember,
@@ -55,6 +57,10 @@ export const doctorsService = {
   list: (params?: Record<string, unknown>) => get<ListResponse<Doctor>>("/doctors", params),
   getSchedules: (doctorId: string) =>
     get<{ success: boolean; items: DoctorSchedule[] }>(`/doctors/${doctorId}/schedules`),
+  getDashboard: () =>
+    get<DoctorDashboardBundle>("/doctors/me/dashboard"),
+  getPatientContext: (patientId: string) =>
+    get<DoctorPatientContext>(`/doctors/me/patient/${patientId}`),
 };
 
 export const patientsService = {
