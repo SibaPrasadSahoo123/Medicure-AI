@@ -1,6 +1,8 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 
-export const API_BASE = "http://localhost:5000/api";
+// Same-origin API base. In dev, Vite proxies /api to the backend (see vite.config.ts),
+// which avoids CORS failures when the app is opened via 127.0.0.1 or the LAN URL.
+export const API_BASE = "/api";
 
 export const TOKEN_KEYS = {
   access: "sm_access_token",

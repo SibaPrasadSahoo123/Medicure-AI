@@ -11,7 +11,12 @@ let io = null;
  */
 export function initSocket(httpServer) {
   io = new Server(httpServer, {
-    cors: { origin: config.clientUrl, credentials: true },
+    // Reflect any origin outside production so sockets work from 127.0.0.1
+    // or LAN URLs in development.
+    cors: {
+      origin: config.isProd ? config.clientUrl : true,
+      credentials: true,
+    },
   });
 
   io.on("connection", (socket) => {

@@ -16,9 +16,15 @@ export function createApp() {
   const app = express();
 
   app.use(helmet());
+  const allowedOrigins = [config.clientUrl, "http://localhost:5173", "http://localhost:5174", "http://localhost:5175"];
+
   app.use(
     cors({
-      origin: [config.clientUrl, "http://localhost:5173", "http://localhost:5174", "http://localhost:5175"],
+      // In dev, reflect any origin (127.0.0.1 / LAN IP / preview ports) so the
+      // API stays reachable however the frontend is opened. Restrict in prod.
+      origin: config.isProd
+        ? allowedOrigins
+        : (origin, cb) => cb(null, true),
       credentials: true,
     })
   );

@@ -13,6 +13,16 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true,
+    proxy: {
+      // Same-origin API/uploads/socket traffic is forwarded to the Express
+      // backend, so the browser never makes a cross-origin request.
+      "/api": "http://localhost:5000",
+      "/uploads": "http://localhost:5000",
+      "/socket.io": {
+        target: "http://localhost:5000",
+        ws: true,
+      },
+    },
   },
   build: {
     chunkSizeWarningLimit: 5000,

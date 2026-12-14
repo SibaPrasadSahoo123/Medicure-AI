@@ -137,7 +137,7 @@ export default function LabHistory() {
       render: (r) =>
         r.resultFileUrl ? (
           <a
-            href={`http://localhost:5000${r.resultFileUrl}`}
+            href={r.resultFileUrl}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1 text-xs text-primary hover:underline"

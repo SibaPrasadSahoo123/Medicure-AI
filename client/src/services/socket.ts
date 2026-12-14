@@ -1,7 +1,7 @@
 import { io, type Socket } from "socket.io-client";
 import { TOKEN_KEYS } from "./api";
 
-const SERVER_URL = "http://localhost:5000";
+// Same-origin connection — Vite proxies /socket.io to the backend in dev.
 
 let socket: Socket | null = null;
 
@@ -15,7 +15,7 @@ export function connectSocket(): Socket {
 
   const token = localStorage.getItem(TOKEN_KEYS.access) ?? "";
 
-  socket = io(SERVER_URL, {
+  socket = io({
     auth: { token },
     transports: ["websocket"],
     reconnectionAttempts: 5,

@@ -106,7 +106,7 @@ export default function PatientRecords() {
                   </div>
                   {rec.fileUrl && (
                     <a
-                      href={`http://localhost:5000${rec.fileUrl}`}
+                      href={rec.fileUrl}
                       target="_blank"
                       rel="noreferrer"
                       className="mt-2 flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
