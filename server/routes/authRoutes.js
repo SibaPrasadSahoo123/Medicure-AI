@@ -5,6 +5,7 @@ import {
   registerSchema,
   loginSchema,
   refreshTokenSchema,
+  firebaseAuthSchema,
 } from "../validators/schemas.js";
 import {
   register,
@@ -13,6 +14,7 @@ import {
   me,
   updateMe,
   refresh,
+  firebaseAuth,
 } from "../controllers/authController.js";
 
 const router = Router();
@@ -23,5 +25,9 @@ router.post("/logout", protect, logout);
 router.get("/me", protect, me);
 router.put("/me", protect, updateMe);
 router.post("/refresh", validateBody(refreshTokenSchema), refresh);
+
+// Firebase Authentication — verify Firebase ID token and sync with MongoDB.
+// Uses a lightweight validator (no password required; token IS the credential).
+router.post("/firebase", validateBody(firebaseAuthSchema), firebaseAuth);
 
 export default router;

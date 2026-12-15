@@ -43,6 +43,13 @@ export const config = {
     maxTextChars: Number(env.AI_MAX_TEXT_CHARS) || 8000,
     sttLanguages: (env.AI_STT_LANGUAGES || "en-IN,hi-IN,or-IN,te-IN").split(",").map((s) => s.trim()),
   },
+
+  firebase: {
+    projectId:   env.FIREBASE_PROJECT_ID   || "",
+    clientEmail: env.FIREBASE_CLIENT_EMAIL || "",
+    privateKey:  (env.FIREBASE_PRIVATE_KEY || "").replace(/\\n/g, "\n"),
+    apiKey:      env.FIREBASE_API_KEY      || "",
+  },
 };
 
 export function __setConfig(partial) {

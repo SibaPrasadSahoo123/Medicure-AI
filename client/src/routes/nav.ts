@@ -41,7 +41,7 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
     {
       label: "Overview",
       items: [
-        { label: "Dashboard", to: "/app/super-admin", icon: LayoutDashboard },
+        { label: "Dashboard", to: "/app/super-admin/dashboard", icon: LayoutDashboard },
         { label: "Hospitals", to: "/app/super-admin/hospitals", icon: Building2 },
         { label: "Approvals", to: "/app/super-admin/approvals", icon: ClipboardCheck },
       ],
@@ -59,7 +59,7 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
     {
       label: "Overview",
       items: [
-        { label: "Dashboard", to: "/app/hospital-admin", icon: LayoutDashboard },
+        { label: "Dashboard", to: "/app/hospital-admin/dashboard", icon: LayoutDashboard },
         { label: "Analytics", to: "/app/hospital-admin/analytics", icon: HeartPulse },
       ],
     },
@@ -77,7 +77,7 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
     {
       label: "Overview",
       items: [
-        { label: "Dashboard", to: "/app/doctor", icon: LayoutDashboard },
+        { label: "Dashboard", to: "/app/doctor/dashboard", icon: LayoutDashboard },
         { label: "Queue", to: "/app/doctor/queue", icon: ListChecks },
       ],
     },
@@ -96,7 +96,7 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
     {
       label: "Ward",
       items: [
-        { label: "Dashboard", to: "/app/nurse", icon: LayoutDashboard },
+        { label: "Dashboard", to: "/app/nurse/dashboard", icon: LayoutDashboard },
         { label: "My Patients", to: "/app/nurse/patients", icon: Users },
         { label: "Vitals", to: "/app/nurse/vitals", icon: HeartPulse },
         { label: "Medication Rounds", to: "/app/nurse/medications", icon: Pill },
@@ -107,7 +107,7 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
     {
       label: "Health",
       items: [
-        { label: "Dashboard", to: "/app/patient", icon: LayoutDashboard },
+        { label: "Dashboard", to: "/app/patient/dashboard", icon: LayoutDashboard },
         { label: "Book Appointment", to: "/app/patient/book", icon: CalendarDays },
         { label: "Records", to: "/app/patient/records", icon: FileText },
         { label: "AI Summary", to: "/app/patient/ai-upload", icon: HeartHandshake },
@@ -122,14 +122,14 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
       ],
     },
   ],
-  lab_staff: [
+  laboratory_staff: [
     {
       label: "Laboratory",
       items: [
-        { label: "Dashboard", to: "/app/lab", icon: LayoutDashboard },
-        { label: "Test Orders", to: "/app/lab/orders", icon: ClipboardList },
-        { label: "Results", to: "/app/lab/results", icon: FlaskConical },
-        { label: "History", to: "/app/lab/history", icon: History },
+        { label: "Dashboard", to: "/app/laboratory/dashboard", icon: LayoutDashboard },
+        { label: "Test Orders", to: "/app/laboratory/orders", icon: ClipboardList },
+        { label: "Results", to: "/app/laboratory/results", icon: FlaskConical },
+        { label: "History", to: "/app/laboratory/history", icon: History },
       ],
     },
   ],
@@ -137,7 +137,7 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
     {
       label: "Pharmacy",
       items: [
-        { label: "Dashboard",     to: "/app/pharmacy",              icon: LayoutDashboard },
+        { label: "Dashboard", to: "/app/pharmacy/dashboard", icon: LayoutDashboard },
         { label: "Prescriptions", to: "/app/pharmacy/prescriptions", icon: FileText },
         { label: "Dispensing",    to: "/app/pharmacy/dispensing",    icon: Pill },
         { label: "Inventory",     to: "/app/pharmacy/inventory",     icon: ClipboardList },
@@ -150,7 +150,7 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
     {
       label: "Care",
       items: [
-        { label: "Dashboard", to: "/app/caregiver", icon: LayoutDashboard },
+        { label: "Dashboard", to: "/app/caregiver/dashboard", icon: LayoutDashboard },
         { label: "Patient", to: "/app/caregiver/patient", icon: Users },
         { label: "Medication Schedule", to: "/app/caregiver/schedule", icon: Pill },
         { label: "Status Updates", to: "/app/caregiver/updates", icon: ClipboardList },
@@ -174,7 +174,7 @@ export const ROLE_TITLES: Record<Role, string> = {
   doctor: "Doctor Workspace",
   nurse: "Nurse Station",
   patient: "Patient Portal",
-  lab_staff: "Laboratory",
+  laboratory_staff: "Laboratory",
   pharmacist: "Pharmacy",
   caregiver: "Caregiver Portal",
 };

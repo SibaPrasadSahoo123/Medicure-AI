@@ -1,6 +1,8 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/context/AuthContext";
+import { ThemeProvider } from "@/context/ThemeContext";
+import { LanguageProvider } from "@/context/LanguageContext";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 
@@ -8,6 +10,11 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import Landing from "@/pages/Landing";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
+import ForgotPassword from "@/pages/ForgotPassword";
+import VerifyEmail from "@/pages/VerifyEmail";
+import Unauthorized from "@/pages/Unauthorized";
+import PendingApproval from "@/pages/PendingApproval";
+import NoAccount from "@/pages/NoAccount";
 import NotFound from "@/pages/NotFound";
 
 // Profile / Settings
@@ -84,18 +91,25 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <TooltipProvider>
+        <ThemeProvider>
+          <LanguageProvider>
+            <TooltipProvider>
           <Routes>
             {/* Public */}
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/verify-email" element={<VerifyEmail />} />
+            <Route path="/unauthorized" element={<Unauthorized />} />
+            <Route path="/pending-approval" element={<PendingApproval />} />
+            <Route path="/no-account" element={<NoAccount />} />
 
             {/* App shell — authenticated */}
             <Route path="/app" element={
               <RequireRole roles={[
                 "super_admin", "hospital_admin", "doctor", "nurse",
-                "patient", "lab_staff", "pharmacist", "caregiver"
+                "patient", "laboratory_staff", "pharmacist", "caregiver"
               ]}>
                 <DashboardLayout />
               </RequireRole>
@@ -106,6 +120,36 @@ export default function App() {
               {/* Profile & Settings (all roles) */}
               <Route path="profile" element={<Profile />} />
               <Route path="settings" element={<Settings />} />
+
+              {/* Canonical per-role dashboard routes (…/dashboard) */}
+              <Route path="super-admin/dashboard" element={
+                <RequireRole roles={["super_admin"]}><SuperAdminDashboard /></RequireRole>
+              } />
+              <Route path="hospital-admin/dashboard" element={
+                <RequireRole roles={["hospital_admin"]}><HospitalAdminDashboard /></RequireRole>
+              } />
+              <Route path="doctor/dashboard" element={
+                <RequireRole roles={["doctor"]}><DoctorDashboard /></RequireRole>
+              } />
+              <Route path="nurse/dashboard" element={
+                <RequireRole roles={["nurse"]}><NurseDashboard /></RequireRole>
+              } />
+              <Route path="patient/dashboard" element={
+                <RequireRole roles={["patient"]}><PatientDashboard /></RequireRole>
+              } />
+              <Route path="laboratory/dashboard" element={
+                <RequireRole roles={["laboratory_staff"]}><LabDashboard /></RequireRole>
+              } />
+              <Route path="pharmacy/dashboard" element={
+                <RequireRole roles={["pharmacist"]}><PharmacyDashboard /></RequireRole>
+              } />
+              <Route path="caregiver/dashboard" element={
+                <RequireRole roles={["caregiver"]}><CaregiverDashboard /></RequireRole>
+              } />
+
+              {/* Legacy /lab routes → canonical /laboratory */}
+              <Route path="lab" element={<Navigate to="/app/laboratory/dashboard" replace />} />
+              <Route path="lab/:section" element={<Navigate to="/app/laboratory/dashboard" replace />} />
 
               {/* Super Admin */}
               <Route path="super-admin" element={
@@ -137,6 +181,9 @@ export default function App() {
               <Route path="hospital-admin/departments" element={
                 <RequireRole roles={["hospital_admin"]}><Departments /></RequireRole>
               } />
+              <Route path="hospital-admin/analytics" element={
+                <RequireRole roles={["hospital_admin"]}><HospitalAdminDashboard /></RequireRole>
+              } />
               <Route path="hospital-admin/schedules" element={
                 <RequireRole roles={["hospital_admin"]}><Schedules /></RequireRole>
               } />
@@ -152,6 +199,9 @@ export default function App() {
                 <RequireRole roles={["doctor"]}><DoctorDashboard /></RequireRole>
               } />
               <Route path="doctor/queue" element={
+                <RequireRole roles={["doctor"]}><Queue /></RequireRole>
+              } />
+              <Route path="doctor/consultations" element={
                 <RequireRole roles={["doctor"]}><Queue /></RequireRole>
               } />
               <Route path="doctor/ai-summaries" element={
@@ -239,21 +289,21 @@ export default function App() {
                 </RequireRole>
               } />
 
-              {/* Lab */}
-              <Route path="lab" element={
-                <RequireRole roles={["lab_staff"]}><LabDashboard /></RequireRole>
+              {/* Laboratory Staff */}
+              <Route path="laboratory" element={
+                <RequireRole roles={["laboratory_staff"]}><LabDashboard /></RequireRole>
               } />
-              <Route path="lab/orders" element={
-                <RequireRole roles={["lab_staff"]}><LabOrdersPage /></RequireRole>
+              <Route path="laboratory/orders" element={
+                <RequireRole roles={["laboratory_staff"]}><LabOrdersPage /></RequireRole>
               } />
-              <Route path="lab/results" element={
-                <RequireRole roles={["lab_staff"]}><LabResultsPage /></RequireRole>
+              <Route path="laboratory/results" element={
+                <RequireRole roles={["laboratory_staff"]}><LabResultsPage /></RequireRole>
               } />
-              <Route path="lab/history" element={
-                <RequireRole roles={["lab_staff"]}><LabHistoryPage /></RequireRole>
+              <Route path="laboratory/history" element={
+                <RequireRole roles={["laboratory_staff"]}><LabHistoryPage /></RequireRole>
               } />
-              <Route path="lab/:section" element={
-                <RequireRole roles={["lab_staff"]}><Placeholder /></RequireRole>
+              <Route path="laboratory/:section" element={
+                <RequireRole roles={["laboratory_staff"]}><Placeholder /></RequireRole>
               } />
 
               {/* Pharmacy */}
@@ -327,11 +377,24 @@ export default function App() {
               } />
             </Route>
 
+            {/* Public canonical dashboard URL aliases → authenticated app routes.
+                These replace (not render) so the /app RequireRole guard still runs. */}
+            <Route path="/super-admin/dashboard"    element={<Navigate to="/app/super-admin/dashboard" replace />} />
+            <Route path="/hospital-admin/dashboard" element={<Navigate to="/app/hospital-admin/dashboard" replace />} />
+            <Route path="/doctor/dashboard"          element={<Navigate to="/app/doctor/dashboard" replace />} />
+            <Route path="/nurse/dashboard"           element={<Navigate to="/app/nurse/dashboard" replace />} />
+            <Route path="/patient/dashboard"         element={<Navigate to="/app/patient/dashboard" replace />} />
+            <Route path="/laboratory/dashboard"     element={<Navigate to="/app/laboratory/dashboard" replace />} />
+            <Route path="/pharmacist/dashboard"      element={<Navigate to="/app/pharmacy/dashboard" replace />} />
+            <Route path="/caregiver/dashboard"       element={<Navigate to="/app/caregiver/dashboard" replace />} />
+
             {/* 404 */}
             <Route path="*" element={<NotFound />} />
           </Routes>
           <Toaster />
-        </TooltipProvider>
+            </TooltipProvider>
+          </LanguageProvider>
+        </ThemeProvider>
       </AuthProvider>
     </BrowserRouter>
   );

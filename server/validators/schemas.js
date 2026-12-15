@@ -9,7 +9,19 @@ export const registerSchema = z
     email: z.string().email("Invalid email"),
     password: z.string().min(6, "Password must be at least 6 characters"),
     phone: z.string().min(7).max(20).optional(),
-    role: z.enum(["patient", "caregiver", "hospital_admin", "super_admin"]),
+    // All self-registrable roles. Staff roles (doctor/nurse/etc.) are only
+    // provisioned by a hospital admin — the backend enforces this via RBAC.
+    role: z.enum([
+      "patient",
+      "caregiver",
+      "hospital_admin",
+      "super_admin",
+      "doctor",
+      "nurse",
+      "laboratory_staff",
+      "lab_staff", // legacy alias — canonicalised by the controller
+      "pharmacist",
+    ]),
     hospitalId: objectId.optional(),
     // For hospital_admin self-registration — create a new hospital in one step.
     hospitalName: z.string().min(2).max(120).optional(),
@@ -26,6 +38,18 @@ export const registerSchema = z
       path: ["hospitalName"],
     }
   );
+
+export const firebaseAuthSchema = z.object({
+  idToken:           z.string().min(1, "Firebase ID token is required"),
+  name:              z.string().min(1).max(80).optional(),
+  role:              z.enum([
+    "patient", "caregiver", "hospital_admin",
+    "doctor", "nurse", "laboratory_staff", "lab_staff", "pharmacist", "super_admin",
+  ]).optional(),
+  phone:             z.string().min(7).max(20).optional(),
+  hospitalName:      z.string().min(2).max(120).optional(),
+  hospitalRegNumber: z.string().min(2).max(80).optional(),
+});
 
 export const loginSchema = z.object({
   email: z.string().email("Invalid email"),

@@ -4,6 +4,7 @@ import { Hospital } from "../models/Hospital.js";
 import { HospitalMembership } from "../models/HospitalMembership.js";
 import { hashPassword, comparePassword } from "../utils/hash.js";
 import { signAccessToken, signRefreshToken, verifyRefreshToken, tokenPayloadFor } from "../utils/jwt.js";
+import { verifyFirebaseToken } from "../middleware/firebaseAuth.js";
 import { ApiError } from "../utils/ApiError.js";
 import { auditService } from "../services/auditService.js";
 
@@ -169,6 +170,191 @@ export const refresh = async (req, res, next) => {
       success: true,
       accessToken: signAccessToken(payload),
     });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * POST /auth/firebase
+ *
+ * Called by the React client after every Firebase sign-in or sign-up.
+ * Verifies the Firebase ID token using either:
+ *   - Firebase Admin SDK (if FIREBASE_CLIENT_EMAIL + FIREBASE_PRIVATE_KEY are set), or
+ *   - Public JWKS verification (if only FIREBASE_PROJECT_ID is set — no service account needed)
+ *
+ * Then either creates or returns the linked MongoDB User.
+ * Does NOT require the standard `protect` middleware — the ID token IS the credential.
+ */
+export const firebaseAuth = async (req, res, next) => {
+  try {
+    const {
+      idToken,
+      name,
+      role,            // INTENTIONALLY no default — see logic below
+      phone,
+      hospitalName,
+      hospitalRegNumber,
+    } = req.body;
+
+    if (!idToken) throw ApiError.badRequest("Firebase ID token is required");
+
+    // ── 1. Verify Firebase ID token ────────────────────────────────────────
+    let decoded;
+    try {
+      decoded = await verifyFirebaseToken(idToken);
+    } catch (verifyErr) {
+      console.error("[firebaseAuth] Token verification failed:", verifyErr?.message || verifyErr);
+      throw ApiError.unauthorized(
+        "Firebase token verification failed: " + (verifyErr?.message || "invalid token")
+      );
+    }
+
+    const { uid, email, name: firebaseName } = decoded;
+
+    if (!uid) throw ApiError.unauthorized("Firebase token has no uid");
+    if (!email) throw ApiError.badRequest("Firebase account has no email address");
+
+    const resolvedName = name || firebaseName || email.split("@")[0] || "User";
+
+    // ── 2. Find existing user (by Firebase UID first, then by email) ───────
+    let user = await User.findOne({ firebaseUid: uid });
+
+    if (!user) {
+      // Check if an account with this email already exists (created via
+      // the legacy JWT flow by a Hospital Admin, for example).
+      user = await User.findOne({ email: email.toLowerCase() });
+
+      if (user) {
+        // ── 2a. Link existing account to Firebase ─────────────────────────
+        // NEVER overwrite the role that was assigned to this account.
+        // The existing role in MongoDB is the authoritative source.
+        user.firebaseUid = uid;
+        await user.save();
+        console.log(
+          `[firebaseAuth] Linked existing account ${email} ` +
+          `(role: ${user.role}) to Firebase UID ${uid}`
+        );
+      } else {
+        // ── 2b. No existing account — this is a new registration ──────────
+        // A role MUST be explicitly provided in this case. We never silently
+        // default a new user to "patient" because that would incorrectly assign
+        // the patient role to a lab_staff, doctor, nurse, etc. who signed in
+        // before their Hospital Admin created their account via the JWT flow.
+        if (!role) {
+          // The Firebase account exists but has no corresponding MongoDB user.
+          // This can happen if:
+          //   - A staff member's Firebase account was created but their hospital
+          //     admin hasn't provisioned them in MongoDB yet.
+          //   - A leftover Firebase account from a failed registration.
+          // Return a clear error so the frontend can show a helpful message.
+          throw ApiError.notFound(
+            "No Medicure AI account found for this email address. " +
+            "If you are a staff member, ask your Hospital Admin to create your account first."
+          );
+        }
+
+        // Validate the role.
+        const validRoles = [
+          "super_admin", "hospital_admin", "doctor", "nurse",
+          "patient", "laboratory_staff", "pharmacist", "caregiver",
+        ];
+        // Canonicalise legacy aliases (e.g. lab_staff) before validation/storage.
+        const canonicalRequested = role === "lab_staff" ? "laboratory_staff" : role;
+        const safeRole = validRoles.includes(canonicalRequested) ? canonicalRequested : null;
+        if (!safeRole) throw ApiError.badRequest("Invalid or missing role for registration");
+
+        // Super Admin and Hospital Admin cannot self-register via Firebase
+        // (hospital_admin is allowed only when hospitalName is provided).
+        if (safeRole === "super_admin") {
+          throw ApiError.forbidden(
+            "Super Admin accounts cannot be created via self-registration."
+          );
+        }
+
+        // For hospital_admin self-registration, create the hospital first.
+        let resolvedHospitalId;
+        if (safeRole === "hospital_admin" && hospitalName) {
+          const existingHospital = await Hospital.findOne({ registrationNumber: hospitalRegNumber });
+          if (existingHospital) {
+            throw ApiError.conflict("A hospital with that registration number already exists");
+          }
+          const hospital = await Hospital.create({
+            name: hospitalName,
+            registrationNumber: hospitalRegNumber,
+            status: "pending",
+          });
+          resolvedHospitalId = hospital._id;
+        }
+
+        const derivedPassword = await hashPassword(
+          uid + (process.env.JWT_ACCESS_SECRET || "firebase-derived-password-salt")
+        );
+
+        // Staff roles (doctor, nurse, laboratory_staff, pharmacist) created via
+        // self-registration start as "pending" until a Hospital Admin approves.
+        const staffRoles = ["doctor", "nurse", "laboratory_staff", "pharmacist"];
+        const initialStatus = staffRoles.includes(safeRole) ? "pending" : "active";
+
+        user = await User.create({
+          name:        resolvedName,
+          email:       email.toLowerCase(),
+          password:    derivedPassword,
+          phone:       phone || undefined,
+          role:        safeRole,
+          firebaseUid: uid,
+          hospitalId:  safeRole === "hospital_admin" ? resolvedHospitalId : undefined,
+          status:      initialStatus,
+        });
+
+        if (safeRole === "hospital_admin" && resolvedHospitalId) {
+          await Hospital.findByIdAndUpdate(resolvedHospitalId, { hospitalAdminId: user._id });
+        }
+
+        if (safeRole === "patient") {
+          await Patient.create({ userId: user._id });
+        }
+
+        if (
+          staffRoles.concat(["hospital_admin"]).includes(safeRole) &&
+          resolvedHospitalId
+        ) {
+          await HospitalMembership.create({
+            userId:     user._id,
+            hospitalId: resolvedHospitalId,
+            role:       safeRole,
+            status:     safeRole === "hospital_admin" ? "active" : "inactive",
+            addedBy:    user._id,
+          });
+        }
+
+        await auditService.log({
+          actorId:    user._id,
+          actorRole:  user.role,
+          action:     "auth.firebase.register",
+          targetType: "user",
+          targetId:   user._id,
+          meta:       { email, provider: "firebase", uid, role: safeRole },
+        });
+
+        console.log(
+          `[firebaseAuth] New user registered: ${email} ` +
+          `(role: ${safeRole}, status: ${initialStatus})`
+        );
+      }
+    }
+
+    // ── 3. Log sign-in ─────────────────────────────────────────────────────
+    await auditService.log({
+      actorId:    user._id,
+      actorRole:  user.role,
+      action:     "auth.firebase.login",
+      targetType: "user",
+      targetId:   user._id,
+      ip:         req.ip,
+    });
+
+    res.json({ success: true, user: user.toJSON() });
   } catch (err) {
     next(err);
   }

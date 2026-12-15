@@ -16,6 +16,7 @@ import auditRoutes from "./auditRoutes.js";
 import staffRoutes from "./staffRoutes.js";
 import userRoutes from "./userRoutes.js";
 import invoiceRoutes from "./invoiceRoutes.js";
+import settingsRoutes from "./settingsRoutes.js";
 
 const router = Router();
 
@@ -40,5 +41,6 @@ router.use("/audit-logs", auditRoutes);
 router.use("/staff", staffRoutes);
 router.use("/users", userRoutes);
 router.use("/invoices", invoiceRoutes);
+router.use("/settings", settingsRoutes);
 
 export default router;

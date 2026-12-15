@@ -21,12 +21,12 @@ const router = Router();
 router.get("/orders", protect, listOrders);
 router.get("/orders/:id", protect, getOrder);
 router.post("/orders", protect, requireRole("doctor", "hospital_admin", "super_admin"), validateBody(labOrderSchema), createOrder);
-router.patch("/orders/:id/status", protect, requireRole("lab_staff", "doctor", "hospital_admin", "super_admin"), validateBody(updateLabOrderStatusSchema), updateOrderStatus);
+router.patch("/orders/:id/status", protect, requireRole("laboratory_staff", "doctor", "hospital_admin", "super_admin"), validateBody(updateLabOrderStatusSchema), updateOrderStatus);
 
 // Results
 router.get("/results", protect, listResults);
 router.get("/results/:id", protect, getResult);
-router.post("/results", protect, requireRole("lab_staff", "hospital_admin", "super_admin"), upload.single("file"), validateBody(labResultSchema), uploadResult);
+router.post("/results", protect, requireRole("laboratory_staff", "hospital_admin", "super_admin"), upload.single("file"), validateBody(labResultSchema), uploadResult);
 router.patch("/results/:id/review", protect, requireRole("doctor"), reviewResult);
 
 export default router;

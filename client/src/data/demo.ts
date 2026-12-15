@@ -11,20 +11,20 @@ export const ROLE_LABELS: Record<Role, string> = {
   doctor: "Doctor",
   nurse: "Nurse",
   patient: "Patient",
-  lab_staff: "Laboratory Staff",
+  laboratory_staff: "Laboratory Staff",
   pharmacist: "Pharmacist",
   caregiver: "Caregiver",
 };
 
 export const ROLE_DASHBOARD_PATHS: Record<Role, string> = {
-  super_admin: "/app/super-admin",
-  hospital_admin: "/app/hospital-admin",
-  doctor: "/app/doctor",
-  nurse: "/app/nurse",
-  patient: "/app/patient",
-  lab_staff: "/app/lab",
-  pharmacist: "/app/pharmacy",
-  caregiver: "/app/caregiver",
+  super_admin: "/app/super-admin/dashboard",
+  hospital_admin: "/app/hospital-admin/dashboard",
+  doctor: "/app/doctor/dashboard",
+  nurse: "/app/nurse/dashboard",
+  patient: "/app/patient/dashboard",
+  laboratory_staff: "/app/laboratory/dashboard",
+  pharmacist: "/app/pharmacy/dashboard",
+  caregiver: "/app/caregiver/dashboard",
 };
 
 /**
@@ -39,7 +39,7 @@ export const QUICK_LOGIN: { role: Role; email: string }[] = [
   { role: "doctor", email: "doctor@carehospital.in" },
   { role: "nurse", email: "nurse@carehospital.in" },
   { role: "patient", email: "patient@demo.in" },
-  { role: "lab_staff", email: "lab@carehospital.in" },
+  { role: "laboratory_staff", email: "lab@carehospital.in" },
   { role: "pharmacist", email: "pharma@carehospital.in" },
   { role: "caregiver", email: "caregiver@demo.in" },
 ];

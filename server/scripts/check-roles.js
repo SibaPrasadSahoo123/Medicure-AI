@@ -16,7 +16,7 @@ const ROLES = [
   { role: "doctor", email: "doctor@carehospital.in", endpoint: "/appointments" },
   { role: "nurse", email: "nurse@carehospital.in", endpoint: "/appointments" },
   { role: "patient", email: "patient@demo.in", endpoint: "/appointments" },
-  { role: "lab_staff", email: "lab@carehospital.in", endpoint: "/lab/orders" },
+  { role: "laboratory_staff", email: "lab@carehospital.in", endpoint: "/lab/orders" },
   { role: "pharmacist", email: "pharma@carehospital.in", endpoint: "/pharmacy/prescriptions" },
   { role: "caregiver", email: "caregiver@demo.in", endpoint: "/caregivers" },
 ];

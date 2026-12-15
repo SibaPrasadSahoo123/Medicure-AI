@@ -12,21 +12,23 @@ import { useApi } from "@/hooks/useApi";
 import { caregiversService, consentsService } from "@/services/resources";
 import { getIcon } from "@/lib/icons";
 import { formatDate } from "@/lib/format";
-import type { Consent, ListResponse, CaregiverRecord } from "@/types";
+import type { Consent, ListResponse, CaregiverRecord, Reminder } from "@/types";
 import type { Stat } from "@/data/demo";
 
 interface Bundle {
   caregivers: ListResponse<CaregiverRecord>;
   consents: ListResponse<Consent>;
+  reminders: ListResponse<Reminder>;
 }
 
 export default function CaregiverDashboard() {
   const { data, loading, error, refetch } = useApi<Bundle>(async () => {
-    const [caregivers, consents] = await Promise.all([
+    const [caregivers, consents, reminders] = await Promise.all([
       caregiversService.list({ limit: 100 }),
       consentsService.list({ limit: 100 }),
+      caregiversService.listReminders({ limit: 100, status: "active" }).catch(() => ({ items: [], total: 0, page: 1, limit: 100, pages: 0, success: true })),
     ]);
-    return { caregivers, consents };
+    return { caregivers, consents, reminders };
   });
 
   if (loading) {
@@ -56,7 +58,7 @@ export default function CaregiverDashboard() {
     { label: "Authorised Patients", value: String(data.caregivers.total), icon: "Users" },
     { label: "Active Permissions", value: String(data.consents.items.filter((c) => c.status === "active").length), icon: "ShieldCheck" },
     { label: "Access Expires In", value: `${daysLeft} days`, icon: "CalendarClock" },
-    { label: "Care Updates", value: "0", icon: "ClipboardList" },
+    { label: "Active Reminders", value: String(data.reminders.total), icon: "ClipboardList" },
   ];
 
   return (

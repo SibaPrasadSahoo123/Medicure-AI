@@ -6,7 +6,7 @@ export type Role =
   | "doctor"
   | "nurse"
   | "patient"
-  | "lab_staff"
+  | "laboratory_staff"
   | "pharmacist"
   | "caregiver";
 
@@ -23,6 +23,13 @@ export interface User {
   department?: string;
   status?: string;
   lastLoginAt?: string;
+}
+
+export interface UserSettings {
+  _id?: string;
+  notifications?: { email?: boolean; push?: boolean; accessAlerts?: boolean };
+  appearance?:    { theme?: "light" | "dark" | "system" };
+  preferences?:   { aiLanguage?: "en" | "hi" | "or" | "te"; dateFormat?: "dmy" | "mdy" | "ymd" };
 }
 
 export interface NavItem {
@@ -334,7 +341,7 @@ export type PhotoRecord = PhotoReview;
 
 // ── Hospital Staff types ──────────────────────────────────────────────────────
 
-export type StaffRole = "doctor" | "nurse" | "lab_staff" | "pharmacist";
+export type StaffRole = "doctor" | "nurse" | "laboratory_staff" | "pharmacist";
 
 export interface DoctorProfile {
   _id: string;

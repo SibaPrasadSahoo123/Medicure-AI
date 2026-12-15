@@ -29,7 +29,7 @@ const SEED_USERS = [
   { name: "Dr. Ravi Kumar", email: "doctor@carehospital.in", role: "doctor" },
   { name: "Sita Pattnaik", email: "nurse@carehospital.in", role: "nurse" },
   { name: "Manas Mohanty", email: "patient@demo.in", role: "patient" },
-  { name: "Debasish Das", email: "lab@carehospital.in", role: "lab_staff" },
+  { name: "Debasish Das", email: "lab@carehospital.in", role: "laboratory_staff" },
   { name: "Anjali Rao", email: "pharma@carehospital.in", role: "pharmacist" },
   { name: "Kavita Sen", email: "caregiver@demo.in", role: "caregiver" },
 ];
@@ -70,7 +70,7 @@ async function seed() {
     address: { city: "Cuttack", state: "Odisha" },
   });
 
-  for (const role of ["hospital_admin", "doctor", "nurse", "lab_staff", "pharmacist"]) {
+  for (const role of ["hospital_admin", "doctor", "nurse", "laboratory_staff", "pharmacist"]) {
     await User.findByIdAndUpdate(u[role]._id, { hospitalId: hospital._id });
   }
 
@@ -98,7 +98,7 @@ async function seed() {
     });
   }
 
-  for (const role of ["hospital_admin", "doctor", "nurse", "lab_staff", "pharmacist"]) {
+  for (const role of ["hospital_admin", "doctor", "nurse", "laboratory_staff", "pharmacist"]) {
     await HospitalMembership.create({
       userId: u[role]._id,
       hospitalId: hospital._id,
@@ -216,7 +216,7 @@ async function seed() {
     patientId: u.patient._id,
     hospitalId: hospital._id,
     resultData: { totalCholesterol: 210, ldl: 138, hdl: 45, triglycerides: 180, unit: "mg/dL" },
-    verifiedBy: u.lab_staff._id,
+    verifiedBy: u.laboratory_staff._id,
     verifiedAt: new Date(),
     status: "sent_to_doctor",
   });

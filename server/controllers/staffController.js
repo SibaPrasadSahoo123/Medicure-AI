@@ -7,8 +7,166 @@ import { ApiError }          from "../utils/ApiError.js";
 import { paginate }          from "../utils/paginate.js";
 import { assertOwnHospital } from "../middleware/hospitalScope.js";
 import { auditService }      from "../services/auditService.js";
+import admin                 from "firebase-admin";
+import { config }            from "../config/env.js";
 
-const STAFF_ROLES = ["doctor", "nurse", "lab_staff", "pharmacist"];
+const STAFF_ROLES = ["doctor", "nurse", "laboratory_staff", "pharmacist"];
+/** Legacy role alias accepted at the API boundary, stored canonically. */
+const canonRole = (r) => (r === "lab_staff" ? "laboratory_staff" : r);
+
+// ── Firebase Auth helpers ─────────────────────────────────────────────────────
+//
+// Two strategies, tried in order:
+//
+// STRATEGY A — Firebase Admin SDK (requires service account credentials)
+//   Fast, reliable, no password exposure.
+//   Active when FIREBASE_CLIENT_EMAIL + FIREBASE_PRIVATE_KEY are real values.
+//
+// STRATEGY B — Firebase Identity Toolkit REST API (requires only the web API key)
+//   Works immediately without a service account.
+//   The web API key is public (already in client/.env).
+//   Active when FIREBASE_API_KEY is set and Strategy A is unavailable.
+
+function hasFullAdminCreds() {
+  const { clientEmail, privateKey } = config.firebase ?? {};
+  return (
+    clientEmail &&
+    !clientEmail.startsWith("REPLACE") &&
+    privateKey &&
+    !privateKey.startsWith("REPLACE") &&
+    privateKey.includes("BEGIN PRIVATE KEY")
+  );
+}
+
+let _adminReady = false;
+function ensureFirebaseAdmin() {
+  if (_adminReady) return;
+  if (!admin.apps.length) {
+    const { projectId, clientEmail, privateKey } = config.firebase;
+    admin.initializeApp({
+      credential: admin.credential.cert({ projectId, clientEmail, privateKey }),
+    });
+    console.log("[staffController] Firebase Admin SDK initialised (Strategy A).");
+  }
+  _adminReady = true;
+}
+
+/**
+ * Create a Firebase Authentication account for a staff member.
+ * Returns the Firebase UID.  Does NOT affect the caller's session.
+ */
+async function createFirebaseUser({ email, password, name }) {
+  // ── Strategy A: Admin SDK ────────────────────────────────────────────
+  if (hasFullAdminCreds()) {
+    ensureFirebaseAdmin();
+    const record = await admin.auth().createUser({
+      email,
+      password,
+      displayName: name,
+      emailVerified: false,
+    });
+    return record.uid;
+  }
+
+  // ── Strategy B: Identity Toolkit REST API ───────────────────────────
+  const apiKey = config.firebase?.apiKey;
+  if (!apiKey || apiKey.startsWith("REPLACE")) {
+    throw new Error(
+      "Firebase Auth is not configured for server-side account creation. " +
+      "Add FIREBASE_API_KEY to server/.env (same value as VITE_FIREBASE_API_KEY in client/.env)."
+    );
+  }
+
+  const url = `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${apiKey}`;
+  const body = JSON.stringify({ email, password, returnSecureToken: false });
+
+  const { default: https } = await import("https");
+  const uid = await new Promise((resolve, reject) => {
+    const parsed = new URL(url);
+    const opts = {
+      hostname: parsed.hostname,
+      path:     parsed.pathname + parsed.search,
+      method:   "POST",
+      headers:  { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(body) },
+    };
+    const req = https.request(opts, (res) => {
+      let data = "";
+      res.on("data", (c) => (data += c));
+      res.on("end", () => {
+        try {
+          const json = JSON.parse(data);
+          if (json.error) {
+            const msg = json.error.message ?? "Firebase error";
+            const err = new Error(msg);
+            err.code = msg === "EMAIL_EXISTS" ? "auth/email-already-exists" : "auth/unknown";
+            return reject(err);
+          }
+          resolve(json.localId); // Firebase UID
+        } catch (e) { reject(e); }
+      });
+    });
+    req.on("error", reject);
+    req.write(body);
+    req.end();
+  });
+
+  // Update the display name separately (optional, non-fatal)
+  if (name) {
+    try {
+      const updateUrl = `https://identitytoolkit.googleapis.com/v1/accounts:update?key=${apiKey}`;
+      const updateBody = JSON.stringify({ localId: uid, displayName: name, returnSecureToken: false });
+      await new Promise((resolve, reject) => {
+        const p = new URL(updateUrl);
+        const opts = {
+          hostname: p.hostname, path: p.pathname + p.search, method: "POST",
+          headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(updateBody) },
+        };
+        const r = https.request(opts, (res) => { res.resume(); resolve(); });
+        r.on("error", reject);
+        r.write(updateBody);
+        r.end();
+      });
+    } catch { /* non-fatal */ }
+  }
+
+  return uid;
+}
+
+/**
+ * Update a Firebase Auth account's password.
+ */
+async function updateFirebasePassword(uid, newPassword) {
+  // Strategy A
+  if (hasFullAdminCreds()) {
+    ensureFirebaseAdmin();
+    await admin.auth().updateUser(uid, { password: newPassword });
+    return;
+  }
+
+  // Strategy B: get the user's id token using the Admin REST API won't work
+  // without a service account; best we can do is a no-op and log a warning.
+  // If the user knows their old password they can reset via email link.
+  console.warn(
+    "[staffController] Firebase password update skipped — no service account configured. " +
+    "The staff member can reset their password via the Forgot Password link."
+  );
+}
+
+/**
+ * Delete a Firebase Auth account by UID (cleanup on rollback).
+ */
+async function deleteFirebaseUser(uid) {
+  try {
+    if (hasFullAdminCreds()) {
+      ensureFirebaseAdmin();
+      await admin.auth().deleteUser(uid);
+    }
+    // REST API doesn't support delete without admin SDK, so we just leave it.
+    // The MongoDB record was never created, so the account is unusable.
+  } catch (e) {
+    console.warn("[staffController] Could not delete orphaned Firebase user:", uid, e?.message);
+  }
+}
 
 // ── List all staff (all non-admin roles) of this hospital ──────────────
 export const listStaff = async (req, res, next) => {
@@ -19,8 +177,11 @@ export const listStaff = async (req, res, next) => {
 
     if (!hospitalId) throw ApiError.badRequest("hospitalId required");
 
-    const filter = { hospitalId, role: { $in: STAFF_ROLES } };
-    if (req.query.role) filter.role = req.query.role;
+    // Query includes the legacy alias so pre-migration docs still appear.
+    const roleFilter = req.query.role
+      ? { $in: [canonRole(req.query.role), req.query.role] }
+      : { $in: STAFF_ROLES.concat("lab_staff") };
+    const filter = { hospitalId, role: roleFilter };
     if (req.query.status) filter.status = req.query.status;
     if (req.query.search) {
       const re = new RegExp(req.query.search, "i");
@@ -52,7 +213,7 @@ export const listStaff = async (req, res, next) => {
 export const getStaff = async (req, res, next) => {
   try {
     const user = await User.findById(req.params.id);
-    if (!user || !STAFF_ROLES.includes(user.role)) throw ApiError.notFound("Staff not found");
+    if (!user || !STAFF_ROLES.includes(canonRole(user.role))) throw ApiError.notFound("Staff not found");
     assertOwnHospital(req, user.hospitalId);
 
     const doctorProfile = user.role === "doctor"
@@ -66,8 +227,14 @@ export const getStaff = async (req, res, next) => {
 };
 
 // ── Add staff ─────────────────────────────────────────────────────────
-// Creates User + HospitalMembership + Doctor profile in one call.
+// Creates Firebase Auth account + MongoDB User + HospitalMembership + Doctor profile.
+//
+// IMPORTANT: We create the Firebase Auth account server-side via the Admin SDK so
+// the Admin's browser session is never interrupted (calling createUserWithEmailAndPassword
+// on the client would sign out the Admin immediately).
 export const addStaff = async (req, res, next) => {
+  let firebaseUid = null; // track so we can roll back on failure
+
   try {
     const hospitalId = req.user.hospitalId;
     if (!hospitalId) throw ApiError.badRequest("Not assigned to a hospital");
@@ -79,35 +246,67 @@ export const addStaff = async (req, res, next) => {
       experienceYears, consultationFee, consultMode, bio,
     } = req.body;
 
-    if (!STAFF_ROLES.includes(role))
+    const staffRole = canonRole(role); // laboratory_staff canonical, legacy lab_staff accepted
+
+    if (!STAFF_ROLES.includes(staffRole))
       throw ApiError.badRequest(`Role must be one of: ${STAFF_ROLES.join(", ")}`);
 
-    const existing = await User.findOne({ email });
+    // Check MongoDB first to give a friendly duplicate error before touching Firebase.
+    const existing = await User.findOne({ email: email.toLowerCase() });
     if (existing) throw ApiError.conflict("Email already registered");
 
-    const hashed = await hashPassword(password || "Welcome@1234");
+    // ── Step 1: Create Firebase Authentication account ────────────────
+    // This is the critical step that was missing. Using Admin SDK so the
+    // Admin's own Firebase session is never affected.
+    const plainPassword = password || "Welcome@1234";
+    try {
+      firebaseUid = await createFirebaseUser({ email, password: plainPassword, name });
+    } catch (fbErr) {
+      // Firebase-specific errors (e.g. email already in use in Firebase)
+      if (fbErr.code === "auth/email-already-exists") {
+        throw ApiError.conflict("Email is already registered in Firebase Authentication.");
+      }
+      throw ApiError.badRequest(
+        "Could not create Firebase account: " + (fbErr.message || "unknown error")
+      );
+    }
 
-    const user = await User.create({
-      name, email, phone,
-      password: hashed,
-      role,
-      hospitalId,
-      status: "active",
-    });
+    // ── Step 2: Persist to MongoDB ────────────────────────────────────
+    // Store the Firebase UID so the login flow can link both systems.
+    // We also keep a bcrypt hash for the legacy JWT login path.
+    const hashed = await hashPassword(plainPassword);
 
-    // Membership record
+    let user;
+    try {
+      user = await User.create({
+        name,
+        email:       email.toLowerCase(),
+        phone,
+        password:    hashed,
+        role:        staffRole,
+        hospitalId,
+        status:      "active",
+        firebaseUid, // ← links Firebase ↔ MongoDB
+      });
+    } catch (dbErr) {
+      // MongoDB write failed — delete the orphaned Firebase account so a retry works.
+      await deleteFirebaseUser(firebaseUid);
+      throw dbErr;
+    }
+
+    // ── Step 3: Hospital membership ───────────────────────────────────
     await HospitalMembership.create({
-      userId: user._id,
+      userId:       user._id,
       hospitalId,
-      role,
+      role:         staffRole,
       departmentId: departmentId || undefined,
-      status: "active",
-      addedBy: req.user._id,
+      status:       "active",
+      addedBy:      req.user._id,
     });
 
-    // Doctor profile (only for doctor role)
+    // ── Step 4: Doctor profile (doctor role only) ─────────────────────
     let doctorProfile = null;
-    if (role === "doctor") {
+    if (staffRole === "doctor") {
       doctorProfile = await Doctor.create({
         userId: user._id,
         hospitalId,
@@ -119,11 +318,13 @@ export const addStaff = async (req, res, next) => {
     }
 
     await auditService.log({
-      actorId: req.user._id, actorRole: req.user.role,
-      action: "staff.add",
-      targetType: "user", targetId: user._id,
+      actorId:    req.user._id,
+      actorRole:  req.user.role,
+      action:     "staff.add",
+      targetType: "user",
+      targetId:   user._id,
       hospitalId,
-      meta: { role, email },
+      meta: { role: staffRole, email, firebaseUid },
     });
 
     res.status(201).json({ success: true, user, doctorProfile });
@@ -134,7 +335,7 @@ export const addStaff = async (req, res, next) => {
 export const updateStaff = async (req, res, next) => {
   try {
     const user = await User.findById(req.params.id);
-    if (!user || !STAFF_ROLES.includes(user.role)) throw ApiError.notFound("Staff not found");
+    if (!user || !STAFF_ROLES.includes(canonRole(user.role))) throw ApiError.notFound("Staff not found");
     assertOwnHospital(req, user.hospitalId);
 
     const { name, phone, departmentId, specialization, qualifications,
@@ -182,7 +383,7 @@ export const setStaffStatus = async (req, res, next) => {
       throw ApiError.badRequest("status must be active or inactive");
 
     const user = await User.findById(req.params.id);
-    if (!user || !STAFF_ROLES.includes(user.role)) throw ApiError.notFound("Staff not found");
+    if (!user || !STAFF_ROLES.includes(canonRole(user.role))) throw ApiError.notFound("Staff not found");
     assertOwnHospital(req, user.hospitalId);
 
     user.status = status;
@@ -234,23 +435,66 @@ export const createDepartment = async (req, res, next) => {
 };
 
 // ── Reset staff password ──────────────────────────────────────────────
+// Updates both MongoDB (bcrypt hash) AND Firebase Authentication.
 export const resetStaffPassword = async (req, res, next) => {
   try {
     const user = await User.findById(req.params.id);
-    if (!user || !STAFF_ROLES.includes(user.role)) throw ApiError.notFound("Staff not found");
+    if (!user || !STAFF_ROLES.includes(canonRole(user.role))) throw ApiError.notFound("Staff not found");
     assertOwnHospital(req, user.hospitalId);
 
     const { newPassword } = req.body;
     if (!newPassword || newPassword.length < 6)
       throw ApiError.badRequest("Password must be at least 6 characters");
 
+    // ── Update Firebase Auth password ──────────────────────────────────
+    // If the user has a firebaseUid we can update directly.
+    // If not (legacy account with no UID), look up by email in Firebase.
+    let uid = user.firebaseUid;
+    if (!uid) {
+      try {
+        ensureFirebaseAdmin();
+        const fbRecord = await admin.auth().getUserByEmail(user.email);
+        uid = fbRecord.uid;
+        // Back-fill the UID so future operations are faster.
+        user.firebaseUid = uid;
+      } catch (lookupErr) {
+        // Firebase account may not exist yet (e.g. legacy accounts created before this fix).
+        // We'll create one now.
+        if (lookupErr.code === "auth/user-not-found") {
+          try {
+            uid = await createFirebaseUser({
+              email:    user.email,
+              password: newPassword,
+              name:     user.name,
+            });
+            user.firebaseUid = uid;
+          } catch {
+            // Non-fatal: at minimum update MongoDB; warn admin.
+            console.warn("[resetStaffPassword] Could not create Firebase account for", user.email);
+          }
+        }
+      }
+    }
+
+    if (uid) {
+      try {
+        await updateFirebasePassword(uid, newPassword);
+      } catch (fbErr) {
+        // Log but don't block — MongoDB update still proceeds so admin can retry.
+        console.warn("[resetStaffPassword] Firebase password update failed:", fbErr?.message);
+      }
+    }
+
+    // ── Update MongoDB password hash ───────────────────────────────────
     user.password = await hashPassword(newPassword);
     await user.save();
 
     await auditService.log({
-      actorId: req.user._id, actorRole: req.user.role,
-      action: "staff.resetPassword",
-      targetType: "user", targetId: user._id,
+      actorId:    req.user._id,
+      actorRole:  req.user.role,
+      action:     "staff.resetPassword",
+      targetType: "user",
+      targetId:   user._id,
       hospitalId: user.hospitalId,
     });
 

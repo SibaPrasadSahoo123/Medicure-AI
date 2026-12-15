@@ -6,7 +6,7 @@ const hospitalMembershipSchema = new mongoose.Schema(
     hospitalId: { type: mongoose.Schema.Types.ObjectId, ref: "Hospital", required: true, index: true },
     role: {
       type: String,
-      enum: ["hospital_admin", "doctor", "nurse", "lab_staff", "pharmacist"],
+      enum: ["hospital_admin", "doctor", "nurse", "laboratory_staff", "lab_staff", "pharmacist"],
       required: true,
     },
     departmentId: { type: mongoose.Schema.Types.ObjectId, ref: "Department" },

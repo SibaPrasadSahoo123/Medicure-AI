@@ -14,7 +14,7 @@ import { apiErrorMessage } from "@/services/api";
 import { ROLE_LABELS } from "@/data/demo";
 
 const schema = z.object({
-  name: z.string().min(2, "Name is required"),
+  name:  z.string().min(2, "Name is required"),
   email: z.string().email("Enter a valid email"),
   phone: z.string().min(7, "Enter a valid phone"),
 });
@@ -29,27 +29,39 @@ export default function Profile() {
     .split(" ")
     .map((p) => p[0])
     .slice(0, 2)
-    .join("");
+    .join("")
+    .toUpperCase();
+
+  const defaults: FormData = {
+    name:  user.name,
+    email: user.email,
+    phone: user.phone ?? "",
+  };
 
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    reset,
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      name: user.name,
-      email: user.email,
-      phone: user.phone ?? "",
-    },
+    defaultValues: defaults,
   });
 
   const onSubmit = async (form: FormData) => {
     try {
       await updateProfile({ name: form.name, phone: form.phone });
+      // After a successful save reset dirty-state so Cancel no longer appears active
+      reset({ ...form });
     } catch (e) {
       toast.error(apiErrorMessage(e, "Failed to update profile"));
     }
+  };
+
+  const handleCancel = () => {
+    // Revert form back to the values that were last saved / loaded
+    reset(defaults);
+    toast("Changes discarded.");
   };
 
   return (
@@ -57,6 +69,7 @@ export default function Profile() {
       <PageHeader title="Profile Settings" description="Manage your personal information." />
 
       <div className="grid gap-6 lg:grid-cols-3">
+        {/* Avatar card */}
         <Card className="p-6 text-center">
           <Avatar className="mx-auto h-20 w-20">
             <AvatarFallback className="text-xl">{initials}</AvatarFallback>
@@ -71,6 +84,7 @@ export default function Profile() {
           )}
         </Card>
 
+        {/* Form card */}
         <Card className="p-6 lg:col-span-2">
           <h2 className="text-base font-semibold">Personal Information</h2>
           <Separator className="my-4" />
@@ -80,19 +94,35 @@ export default function Profile() {
               <Input id="name" {...register("name")} />
               {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
             </div>
+
             <div className="space-y-1.5">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" {...register("email")} />
+              {/* Email is managed by Firebase Auth — display-only */}
+              <Input id="email" type="email" readOnly className="cursor-not-allowed opacity-60" {...register("email")} />
+              <p className="text-xs text-muted-foreground">
+                Email is managed by Firebase Authentication and cannot be changed here.
+              </p>
               {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
             </div>
+
             <div className="space-y-1.5">
-              <Label htmlFor="phone">Phone</Label>
-              <Input id="phone" {...register("phone")} />
+              <Label htmlFor="phone">Phone number</Label>
+              <Input id="phone" {...register("phone")} placeholder="+91 98765 43210" />
               {errors.phone && <p className="text-xs text-destructive">{errors.phone.message}</p>}
             </div>
+
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline">Cancel</Button>
-              <Button type="submit">Save changes</Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!isDirty || isSubmitting}
+                onClick={handleCancel}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={!isDirty || isSubmitting}>
+                {isSubmitting ? "Saving…" : "Save changes"}
+              </Button>
             </div>
           </form>
         </Card>

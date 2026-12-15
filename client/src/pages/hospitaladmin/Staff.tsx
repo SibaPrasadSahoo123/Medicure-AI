@@ -29,12 +29,12 @@ import type { StaffMember, Department, StaffRole } from "@/types";
 const ROLE_OPTIONS: { value: StaffRole; label: string }[] = [
   { value: "doctor",      label: "Doctor"      },
   { value: "nurse",       label: "Nurse"       },
-  { value: "lab_staff",   label: "Lab Staff"   },
+  { value: "laboratory_staff", label: "Lab Staff" },
   { value: "pharmacist",  label: "Pharmacist"  },
 ];
 
 const ROLE_LABELS: Record<StaffRole, string> = {
-  doctor: "Doctor", nurse: "Nurse", lab_staff: "Lab Staff", pharmacist: "Pharmacist",
+  doctor: "Doctor", nurse: "Nurse", laboratory_staff: "Lab Staff", pharmacist: "Pharmacist",
 };
 
 const CONSULT_MODES = ["in-person", "video", "both"] as const;
@@ -61,7 +61,7 @@ function roleBadge(role: StaffRole) {
   const colors: Record<StaffRole, string> = {
     doctor: "bg-blue-100 text-blue-800",
     nurse: "bg-purple-100 text-purple-800",
-    lab_staff: "bg-amber-100 text-amber-800",
+    laboratory_staff: "bg-amber-100 text-amber-800",
     pharmacist: "bg-teal-100 text-teal-800",
   };
   return (

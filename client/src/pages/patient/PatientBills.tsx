@@ -99,6 +99,50 @@ th,td{border:1px solid #ddd;padding:8px;text-align:left}th{background:#f5f5f5}</
     <div className="space-y-8">
       <PageHeader title="My Bills" description="Pharmacy invoices, dispensing history and payment status." />
 
+      {/* Summary stats */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          {
+            label: "Total Invoices",
+            value: invoices.length,
+            icon: Receipt,
+            color: "text-primary bg-primary/10",
+          },
+          {
+            label: "Paid",
+            value: invoices.filter(i => i.status === "paid").length,
+            icon: CheckCircle2,
+            color: "text-emerald-600 bg-emerald-50",
+          },
+          {
+            label: "Pending",
+            value: unpaid.length,
+            icon: Clock,
+            color: "text-amber-600 bg-amber-50",
+          },
+          {
+            label: "Total Outstanding",
+            value: money(totalUnpaid),
+            icon: Receipt,
+            color: "text-red-600 bg-red-50",
+            isMonetary: true,
+          },
+        ].map(stat => {
+          const Icon = stat.icon;
+          return (
+            <Card key={stat.label} className="flex items-center gap-3 p-4">
+              <div className={`rounded-xl p-2.5 shrink-0 ${stat.color}`}>
+                <Icon className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-lg font-bold">{stat.value}</p>
+                <p className="truncate text-xs text-muted-foreground">{stat.label}</p>
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+
       {/* Outstanding banner */}
       {unpaid.length > 0 && (
         <Card className="border-amber-200 bg-amber-50 p-4">

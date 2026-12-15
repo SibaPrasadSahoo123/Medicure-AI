@@ -21,7 +21,8 @@ const userSchema = new mongoose.Schema(
         "doctor",
         "nurse",
         "patient",
-        "lab_staff",
+        "laboratory_staff", // canonical
+        "lab_staff",       // legacy value — migrated by scripts/migrate-roles.js
         "pharmacist",
         "caregiver",
       ],
@@ -34,6 +35,8 @@ const userSchema = new mongoose.Schema(
     isApproved: { type: Boolean, default: true }, // false until hospital approved for staff
     status: { type: String, enum: ["active", "inactive", "pending"], default: "active", index: true },
     lastLoginAt: { type: Date },
+    // Firebase UID — set when a user signs in via Firebase Auth.
+    firebaseUid: { type: String, sparse: true, index: true },
   },
   { timestamps: true }
 );

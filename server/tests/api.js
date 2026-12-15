@@ -12,7 +12,7 @@ const SELF_REGISTER_ROLES = ["patient", "caregiver", "hospital_admin", "super_ad
 
 /**
  * Create a user for tests. Self-registerable roles go through the real
- * /auth/register API. Staff roles (doctor/nurse/lab_staff/pharmacist) are
+ * /auth/register API. Staff roles (doctor/nurse/laboratory_staff/pharmacist) are
  * created directly in the DB, since by design staff are added by a hospital
  * admin rather than self-registering.
  */

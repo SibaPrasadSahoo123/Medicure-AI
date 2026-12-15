@@ -19,7 +19,7 @@ const addStaffSchema = z.object({
   email:           z.string().email(),
   phone:           z.string().min(7).max(20).optional(),
   password:        z.string().min(6).optional(),
-  role:            z.enum(["doctor", "nurse", "lab_staff", "pharmacist"]),
+  role:            z.enum(["doctor", "nurse", "laboratory_staff", "lab_staff", "pharmacist"]),
   departmentId:    z.string().optional(),
   specialization:  z.string().optional(),
   qualifications:  z.string().optional(),

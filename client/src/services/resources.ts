@@ -1,4 +1,4 @@
-import { get, post, patch } from "./api";
+import { get, post, patch, put } from "./api";
 import type {
   Appointment,
   AuditLog,
@@ -31,8 +31,15 @@ import type {
   AiMismatch,
   Reminder,
   StaffMember,
+  UserSettings,
   User,
 } from "@/types";
+
+export const settingsService = {
+  get: () => get<{ success: boolean; settings: UserSettings }>("/settings"),
+  put: (body: Partial<UserSettings>) => put<{ success: boolean; settings: UserSettings }>("/settings", body),
+  patch: (body: Partial<UserSettings>) => patch<{ success: boolean; settings: UserSettings }>("/settings", body),
+};
 
 export const hospitalsService = {
   list: (params?: Record<string, unknown>) => get<ListResponse<Hospital>>("/hospitals", params),
@@ -77,11 +84,19 @@ export const prescriptionsService = {
   list: (params?: Record<string, unknown>) => get<ListResponse<Prescription>>("/prescriptions", params),
   get: (id: string) => get<{ success: boolean; prescription: Prescription; items: PrescriptionItem[] }>(`/prescriptions/${id}`),
   approve: (id: string) => patch<{ success: boolean; prescription: Prescription }>(`/prescriptions/${id}/approve`),
+  create: (body: {
+    patientId: string;
+    hospitalId: string;
+    items: { medicineName: string; dosage?: string; frequency?: string; duration?: string; quantity?: number; instructions?: string }[];
+    consultationId?: string;
+  }) => post<{ success: boolean; prescription: Prescription }>("/prescriptions", body),
 };
 
 export const labService = {
   listOrders: (params?: Record<string, unknown>) => get<ListResponse<LabOrder>>("/lab/orders", params),
   listResults: (params?: Record<string, unknown>) => get<ListResponse<LabResult>>("/lab/results", params),
+  createOrder: (body: { patientId: string; hospitalId: string; testName: string; testCode?: string; priority?: "routine" | "urgent"; consultationId?: string }) =>
+    post<{ success: boolean; order: LabOrder }>("/lab/orders", body),
   updateOrderStatus: (id: string, status: string) =>
     patch<{ success: boolean; order: LabOrder }>(`/lab/orders/${id}/status`, { status }),
   reviewResult: (id: string) => patch<{ success: boolean; result: LabResult }>(`/lab/results/${id}/review`),
@@ -145,6 +160,8 @@ export const staffService = {
 
 export const notificationsService = {
   list: (params?: Record<string, unknown>) => get<ListResponse<NotificationItem>>("/notifications", params),
+  unreadCount: () => get<{ success: boolean; count: number }>("/notifications/unread-count"),
+  markRead: (id: string) => patch<{ success: boolean; notification: NotificationItem }>(`/notifications/${id}/read`),
   markAllRead: () => patch<{ success: boolean }>("/notifications/read-all"),
 };
 

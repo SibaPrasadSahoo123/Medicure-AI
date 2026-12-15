@@ -3,7 +3,11 @@ import { format, parseISO } from "date-fns";
 /** A populated ref is either an object with .name or a bare id string. */
 export function nameOf(ref: unknown): string {
   if (!ref) return "—";
-  if (typeof ref === "string") return ref.slice(-6);
+  if (typeof ref === "string") {
+    // If it looks like a Mongo ObjectId (24 hex chars) show a friendly label
+    if (/^[0-9a-f]{24}$/i.test(ref)) return "Patient";
+    return ref;
+  }
   if (typeof ref === "object" && ref !== null) {
     const r = ref as { name?: string; email?: string };
     return r.name ?? r.email ?? "—";

@@ -14,6 +14,15 @@ export const listNotifications = async (req, res, next) => {
   }
 };
 
+export const unreadCount = async (req, res, next) => {
+  try {
+    const count = await Notification.countDocuments({ userId: req.user._id, isRead: false });
+    res.json({ success: true, count });
+  } catch (err) {
+    next(err);
+  }
+};
+
 export const markRead = async (req, res, next) => {
   try {
     const n = await Notification.findOneAndUpdate(

@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Bell, LogOut, Menu, Settings, User as UserIcon } from "lucide-react";
+import { LogOut, Menu, Settings, User as UserIcon } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +13,7 @@ import {
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/context/AuthContext";
 import { ROLE_LABELS_LABEL } from "@/lib/roleLabels";
+import { NotificationPanel } from "./NotificationPanel";
 import { Sidebar } from "./Sidebar";
 
 export function Topbar() {
@@ -24,10 +25,12 @@ export function Topbar() {
     .split(" ")
     .map((p) => p[0])
     .slice(0, 2)
-    .join("");
+    .join("")
+    .toUpperCase();
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border bg-card px-4 lg:px-6">
+      {/* Left: mobile hamburger + welcome text */}
       <div className="flex items-center gap-2">
         <Sheet>
           <SheetTrigger asChild>
@@ -47,12 +50,12 @@ export function Topbar() {
         </div>
       </div>
 
+      {/* Right: notifications + avatar menu */}
       <div className="flex items-center gap-1.5">
-        <Button variant="ghost" size="icon" className="relative">
-          <Bell className="h-5 w-5" />
-          <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-secondary" />
-        </Button>
+        {/* Live notification bell */}
+        <NotificationPanel />
 
+        {/* Avatar dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="flex items-center gap-2 rounded-full p-1 transition-colors hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring">
