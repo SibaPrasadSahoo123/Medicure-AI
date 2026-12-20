@@ -287,3 +287,52 @@ export const caregiversService = {
   listPermissions: (params?: Record<string, unknown>) =>
     get<ListResponse<Consent>>("/caregivers/portal/permissions", params),
 };
+
+export const vitalsService = {
+  list: (params?: Record<string, unknown>) =>
+    get<ListResponse<import("@/types").Vitals>>("/vitals", params),
+  latest: (params?: Record<string, unknown>) =>
+    get<{ success: boolean; record: import("@/types").Vitals | null }>("/vitals/latest", params),
+  create: (body: Partial<import("@/types").Vitals>) =>
+    post<{ success: boolean; record: import("@/types").Vitals }>("/vitals", body),
+};
+
+export const timelineService = {
+  list: (params?: Record<string, unknown>) =>
+    get<ListResponse<import("@/types").TimelineEvent>>("/timeline", params),
+};
+
+export const consultationsService = {
+  list: (params?: Record<string, unknown>) =>
+    get<ListResponse<import("@/types").Consultation>>("/consultations", params),
+  get: (id: string) =>
+    get<{ success: boolean; consultation: import("@/types").Consultation }>(`/consultations/${id}`),
+  create: (body: Record<string, unknown>) =>
+    post<{ success: boolean; consultation: import("@/types").Consultation }>("/consultations", body),
+  update: (id: string, body: Record<string, unknown>) =>
+    import("./api").then(({ api }) =>
+      api.put<{ success: boolean; consultation: import("@/types").Consultation }>(`/consultations/${id}`, body).then(r => r.data)
+    ),
+};
+
+export const commissionService = {
+  // Settings (super_admin only)
+  listSettings: () =>
+    get<{ success: boolean; items: import("@/types").CommissionSettings[]; total: number }>("/commissions/settings"),
+  getSetting: (id: string) =>
+    get<{ success: boolean; rule: import("@/types").CommissionSettings }>(`/commissions/settings/${id}`),
+  createSetting: (body: Partial<import("@/types").CommissionSettings>) =>
+    post<{ success: boolean; rule: import("@/types").CommissionSettings }>("/commissions/settings", body),
+  updateSetting: (id: string, body: Partial<import("@/types").CommissionSettings>) =>
+    import("./api").then(({ api }) =>
+      api.put<{ success: boolean; rule: import("@/types").CommissionSettings }>(`/commissions/settings/${id}`, body).then(r => r.data)
+    ),
+
+  // Allocations
+  listAllocations: (params?: Record<string, unknown>) =>
+    get<ListResponse<import("@/types").CommissionAllocation>>("/commissions/allocations", params),
+
+  // Summary
+  getSummary: (params?: Record<string, unknown>) =>
+    get<{ success: boolean; summary: import("@/types").CommissionSummary }>("/commissions/summary", params),
+};

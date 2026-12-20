@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
-  BellRing, Check, Globe, KeyRound, Languages, Loader2, Lock,
+  AlertTriangle, BellRing, Check, Globe, KeyRound, Languages, Loader2, Lock,
   Monitor, Moon, Palette, ShieldCheck, Sun, Trash2, UserCog, Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
-  EmailAuthProvider, reauthenticateWithCredential,
-  sendEmailVerification, updatePassword,
+  EmailAuthProvider, GoogleAuthProvider, reauthenticateWithCredential,
+  reauthenticateWithPopup, sendEmailVerification, updatePassword,
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -18,6 +18,10 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter,
+  DialogHeader, DialogTitle,
+} from "@/components/ui/dialog";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme, type Theme } from "@/context/ThemeContext";
 import { LANGUAGES, useLanguage, type Lang } from "@/context/LanguageContext";
@@ -95,7 +99,8 @@ function Section({
 // ── Main page ────────────────────────────────────────────────────────────────
 
 export default function Settings() {
-  const { user } = useAuth();
+  const { user, deleteAccount } = useAuth();
+  const navigate = useNavigate();
   const { theme, resolvedTheme, setTheme, saving: themeSaving } = useTheme();
   const { lang, setLang, t, saving: langSaving } = useLanguage();
 
@@ -106,6 +111,13 @@ export default function Settings() {
   // Password change state
   const [pwd, setPwd] = useState({ current: "", next: "", confirm: "" });
   const [changingPwd, setChangingPwd] = useState(false);
+
+  // Delete account state
+  const [deleteOpen, setDeleteOpen]       = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState("");   // user must type their email
+  const [reAuthPwd, setReAuthPwd]         = useState("");   // only shown when needed
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [needsReAuth, setNeedsReAuth]     = useState(false);
 
   const firebaseUser  = auth.currentUser;
   const emailVerified = firebaseUser?.emailVerified ?? false;
@@ -201,6 +213,55 @@ export default function Settings() {
       toast.success("Verification email sent — check your inbox.");
     } catch {
       toast.error("Could not send verification email. Try again shortly.");
+    }
+  };
+
+  /**
+   * Delete account flow:
+   *   1. If Firebase requires re-authentication, re-auth first (email/password
+   *      or Google popup, depending on how the user originally signed in).
+   *   2. Call AuthContext.deleteAccount() which deletes the Firebase Auth
+   *      credential then soft-deletes the MongoDB document.
+   *   3. Navigate to /login.
+   */
+  const handleDeleteAccount = async () => {
+    if (deleteConfirm.trim().toLowerCase() !== user?.email?.toLowerCase()) {
+      toast.error("Email does not match. Please type your account email to confirm.");
+      return;
+    }
+    setDeletingAccount(true);
+    try {
+      // If we need re-auth (previous attempt failed with requires-recent-login),
+      // reauthenticate before retrying.
+      if (needsReAuth && firebaseUser) {
+        const providers = firebaseUser.providerData.map(p => p.providerId);
+        if (providers.includes("google.com")) {
+          const googleProvider = new GoogleAuthProvider();
+          await reauthenticateWithPopup(firebaseUser, googleProvider);
+        } else {
+          if (!reAuthPwd) {
+            toast.error("Enter your current password to confirm deletion.");
+            setDeletingAccount(false);
+            return;
+          }
+          const cred = EmailAuthProvider.credential(firebaseUser.email!, reAuthPwd);
+          await reauthenticateWithCredential(firebaseUser, cred);
+        }
+      }
+
+      await deleteAccount();
+      toast.success("Your account has been permanently deleted.");
+      navigate("/login", { replace: true });
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code;
+      if (code === "auth/requires-recent-login") {
+        setNeedsReAuth(true);
+        toast.error("Please confirm your identity below and click Delete Account again.");
+      } else {
+        toast.error(apiErrorMessage(err, "Account deletion failed. Please try again."));
+      }
+    } finally {
+      setDeletingAccount(false);
     }
   };
 
@@ -406,20 +467,128 @@ export default function Settings() {
           </Button>
         </div>
 
-        {/* Account deletion — honest, admin-assisted */}
-        <div className="mt-5 rounded-xl border border-border bg-muted/20 px-4 py-3">
-          <div className="flex items-start gap-3">
-            <Trash2 className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-            <div>
-              <p className="text-sm font-medium">Delete account</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Account deletion is performed by Medicure AI support to preserve medical-record
-                retention rules. Contact support to request deletion — this portal intentionally
-                does not offer self-service deletion.
-              </p>
+        {/* Account deletion */}
+        <div className="mt-5 rounded-xl border border-red-200 bg-red-50/60 px-4 py-4 dark:border-red-900/40 dark:bg-red-950/20">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="rounded-lg bg-red-100 p-2 text-red-500 shrink-0 dark:bg-red-950/40">
+                <Trash2 className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-red-700 dark:text-red-400">Delete account</p>
+                <p className="mt-0.5 text-xs text-red-600/80 dark:text-red-400/70">
+                  Permanently removes your Firebase credentials and anonymises your Medicure AI
+                  account. Medical records linked to your account are retained to satisfy
+                  healthcare retention obligations but will no longer be accessible to you.
+                  <strong className="font-semibold"> This action cannot be undone.</strong>
+                </p>
+              </div>
             </div>
+            <Button
+              size="sm"
+              variant="outline"
+              className="shrink-0 border-red-300 text-red-600 hover:bg-red-50 hover:border-red-400 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950/40"
+              onClick={() => { setDeleteOpen(true); setDeleteConfirm(""); setReAuthPwd(""); setNeedsReAuth(false); }}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Delete account
+            </Button>
           </div>
         </div>
+
+        {/* ── Delete account confirmation dialog ───────────────────────── */}
+        <Dialog open={deleteOpen} onOpenChange={(v) => { if (!v && !deletingAccount) setDeleteOpen(false); }}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-950/40">
+                  <AlertTriangle className="h-5 w-5" />
+                </div>
+                <DialogTitle className="text-red-700 dark:text-red-400">Delete account permanently</DialogTitle>
+              </div>
+              <DialogDescription className="mt-2 text-sm text-muted-foreground">
+                This will permanently delete your Firebase login credentials and anonymise your
+                Medicure AI account. Medical records are retained for legal compliance but will
+                no longer be accessible to you. <strong>This cannot be undone.</strong>
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4 py-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="delete-email" className="text-sm font-semibold">
+                  Type your email to confirm
+                </Label>
+                <Input
+                  id="delete-email"
+                  type="email"
+                  placeholder={user?.email ?? "your@email.com"}
+                  value={deleteConfirm}
+                  onChange={e => setDeleteConfirm(e.target.value)}
+                  disabled={deletingAccount}
+                  className="border-red-200 focus:ring-red-400"
+                  autoComplete="off"
+                />
+              </div>
+
+              {needsReAuth && (
+                <div className="space-y-1.5">
+                  {firebaseUser?.providerData.some(p => p.providerId === "google.com") ? (
+                    <p className="text-xs text-muted-foreground">
+                      You signed in with Google. Click Delete Account below — a Google sign-in
+                      popup will confirm your identity.
+                    </p>
+                  ) : (
+                    <>
+                      <Label htmlFor="delete-reauth" className="text-sm font-semibold">
+                        Current password (re-authentication required)
+                      </Label>
+                      <Input
+                        id="delete-reauth"
+                        type="password"
+                        placeholder="Enter your current password"
+                        value={reAuthPwd}
+                        onChange={e => setReAuthPwd(e.target.value)}
+                        disabled={deletingAccount}
+                        className="border-red-200 focus:ring-red-400"
+                      />
+                    </>
+                  )}
+                </div>
+              )}
+
+              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 dark:border-amber-900/40 dark:bg-amber-950/20">
+                <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                  ⚠ You will be logged out immediately and will not be able to sign in again.
+                </p>
+              </div>
+            </div>
+
+            <DialogFooter className="gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setDeleteOpen(false)}
+                disabled={deletingAccount}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={handleDeleteAccount}
+                disabled={
+                  deletingAccount ||
+                  deleteConfirm.trim().toLowerCase() !== user?.email?.toLowerCase()
+                }
+                className="gap-1.5"
+              >
+                {deletingAccount ? (
+                  <><Loader2 className="h-4 w-4 animate-spin" /> Deleting…</>
+                ) : (
+                  <><Trash2 className="h-4 w-4" /> Delete account</>
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </Section>
 
       {/* ── Account Preferences ──────────────────────────────────────────── */}

@@ -10,6 +10,7 @@ import { SectionLoader } from "@/components/shared/SectionLoader";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { AiDisclaimer } from "@/components/ai/AiDisclaimer";
 import { MismatchList } from "@/components/ai/MismatchAlert";
+import { GeminiAnalysisCard } from "@/components/ai/GeminiAnalysisCard";
 import { AiWorkflowStepper, type WorkflowStep } from "@/components/ai/AiWorkflowStepper";
 import { aiApi } from "@/services/ai";
 import { apiErrorMessage } from "@/services/api";
@@ -84,6 +85,16 @@ export default function PatientAiReview() {
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           <AiDisclaimer />
+
+          {/* Gemini structured analysis (schema-validated on the server) */}
+          {record.metadata?.geminiAnalysis && (
+            <GeminiAnalysisCard
+              analysis={record.metadata.geminiAnalysis}
+              modelName={record.metadata.geminiModel}
+              reviewStatus={record.metadata.reviewStatus}
+              showDoctorPendingBanner={!record.doctorApproved}
+            />
+          )}
 
           {/* Original extracted text */}
           {record.extractedText && (

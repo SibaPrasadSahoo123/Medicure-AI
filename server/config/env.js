@@ -30,6 +30,12 @@ export const config = {
     refreshExpiresIn: env.JWT_REFRESH_EXPIRES_IN || "7d",
   },
 
+  cloudinary: {
+    cloudName:  env.CLOUDINARY_CLOUD_NAME  || "",
+    apiKey:     env.CLOUDINARY_API_KEY     || "",
+    apiSecret:  env.CLOUDINARY_API_SECRET  || "",
+  },
+
   ai: {
     provider: env.AI_PROVIDER || "mock",
 
@@ -38,10 +44,19 @@ export const config = {
 
     // Google Gemini
     geminiApiKey: env.GEMINI_API_KEY || "",
+    geminiModel:  env.GEMINI_MODEL  || "gemini-2.0-flash",
 
     // Shared behaviour
     maxTextChars: Number(env.AI_MAX_TEXT_CHARS) || 8000,
     sttLanguages: (env.AI_STT_LANGUAGES || "en-IN,hi-IN,or-IN,te-IN").split(",").map((s) => s.trim()),
+  },
+
+  razorpay: {
+    // Public checkout key — safe to expose to the browser.
+    keyId: env.RAZORPAY_KEY_ID || "",
+    // Secrets below must NEVER leave the server (no API response, no logs).
+    keySecret: env.RAZORPAY_KEY_SECRET || "",
+    webhookSecret: env.RAZORPAY_WEBHOOK_SECRET || "",
   },
 
   firebase: {

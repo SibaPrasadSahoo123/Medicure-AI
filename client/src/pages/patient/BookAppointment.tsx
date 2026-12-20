@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { doctorsService, hospitalsService, appointmentsService, consentsService } from "@/services/resources";
+import { paymentsService, startRazorpayCheckout } from "@/services/payments";
 import { apiErrorMessage } from "@/services/api";
 import { cn } from "@/lib/utils";
 import type { Doctor, DoctorSchedule, Hospital } from "@/types";
@@ -228,17 +229,7 @@ export default function BookAppointment() {
       const endM = (h * 60 + m + slotDurationMin) % 60;
       const endTime = `${String(endH).padStart(2, "0")}:${String(endM).padStart(2, "0")}`;
 
-      // Grant consent to the hospital for this appointment (records + appointments scope)
-      await consentsService.grant({
-        grantedToType: "hospital",
-        hospitalId: selectedHospital._id,
-        role: "doctor",
-        purpose: `Appointment on ${format(selectedDate, "d MMM yyyy")} — ${reason || "General consultation"}`,
-        scope: ["appointments", "records"],
-        expiresAt: addDays(selectedDate, 30).toISOString(),
-      });
-
-      await appointmentsService.create({
+      const appointmentDraft = {
         doctorId: typeof selectedDoctor.userId === "object"
           ? (selectedDoctor.userId as { _id: string })._id
           : selectedDoctor.userId,
@@ -251,8 +242,83 @@ export default function BookAppointment() {
         },
         reason: reason || "General consultation",
         concernText: concernText || undefined,
+      };
+
+      // Grant consent exactly as before — payment does not change consent flow.
+      await consentsService.grant({
+        grantedToType: "hospital",
+        hospitalId: selectedHospital._id,
+        role: "doctor",
+        purpose: `Appointment on ${format(selectedDate, "d MMM yyyy")} — ${reason || "General consultation"}`,
+        scope: ["appointments", "records"],
+        expiresAt: addDays(selectedDate, 30).toISOString(),
       });
 
+      const fee = Number(selectedDoctor.consultationFee || 0);
+
+      if (fee > 0) {
+        // ── Paid consultation: Razorpay order → checkout → server verify ──
+        const cfg = await paymentsService.config();
+        if (!cfg.configured || !cfg.keyId) {
+          toast.error(
+            "Online payment is not configured on this server yet. Please book at the hospital desk or contact support."
+          );
+          return;
+        }
+
+        const order = await paymentsService.createOrder({
+          serviceType: "appointment",
+          appointment: appointmentDraft,
+        });
+
+        if (order.alreadyPaid) {
+          toast.success("This consultation fee was already paid — your appointment is confirmed.");
+          navigate("/app/patient/bills");
+          return;
+        }
+        if (order.free) {
+          // Server says no charge — fall through to direct booking.
+        } else if (order.orderId && order.keyId) {
+          await startRazorpayCheckout({
+            keyId: order.keyId,
+            orderId: order.orderId,
+            amountPaise: order.amount ?? 0,
+            currency: order.currency,
+            description: `Consultation — ${
+              typeof selectedDoctor.userId === "object"
+                ? (selectedDoctor.userId as { name: string }).name
+                : "Medicure doctor"
+            }`,
+            onSuccess: async (rz) => {
+              try {
+                const verified = await paymentsService.verify({
+                  razorpay_order_id: rz.razorpay_order_id,
+                  razorpay_payment_id: rz.razorpay_payment_id,
+                  razorpay_signature: rz.razorpay_signature,
+                });
+                if (verified.verified) {
+                  toast.success(
+                    `Payment successful — appointment confirmed. Receipt ${verified.payment.receiptNumber ?? ""}.`
+                  );
+                  navigate("/app/patient/bills");
+                } else {
+                  toast.error("Payment could not be verified — the appointment was NOT booked. Please retry.");
+                }
+              } catch (e) {
+                toast.error(apiErrorMessage(e, "Verification failed — the appointment was NOT booked. Please retry."));
+              }
+            },
+            onDismiss: () => toast.info("Payment cancelled — your slot is released. You can retry booking."),
+          });
+          return; // success path completes inside the checkout handler
+        } else {
+          toast.error("Could not start payment. Please try again.");
+          return;
+        }
+      }
+
+      // ── Free consultation (or server confirmed zero fee): book directly ──
+      await appointmentsService.create(appointmentDraft);
       toast.success("Appointment booked! Check your dashboard for status updates.");
       navigate("/app/patient");
     } catch (e) {
@@ -627,7 +693,11 @@ export default function BookAppointment() {
             {loading ? (
               <>
                 <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                Booking…
+                Processing…
+              </>
+            ) : Number(selectedDoctor?.consultationFee || 0) > 0 ? (
+              <>
+                <CheckCircle2 className="h-4 w-4" /> Proceed to Payment (₹{selectedDoctor?.consultationFee})
               </>
             ) : (
               <>

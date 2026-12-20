@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 640" role="img" aria-label="Professional doctor illustration for Medicure AI" fill="none">
+  <!-- Medicure AI hero physician — polished vector illustration.
+       Replace this single file to swap the hero artwork; keep the viewBox. -->
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="46%" r="52%">
+      <stop offset="0" stop-color="#16B8A6" stop-opacity="0.22"/>
+      <stop offset="0.55" stop-color="#1769AA" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#F5F9FC" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="coat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E9F1F8"/>
+    </linearGradient>
+    <linearGradient id="coatShade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#DCE8F2"/><stop offset="1" stop-color="#C9DAEA"/>
+    </linearGradient>
+    <linearGradient id="scrub" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1E7FA8"/><stop offset="1" stop-color="#155F86"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F6D9C4"/><stop offset="1" stop-color="#EAC3A8"/>
+    </linearGradient>
+    <linearGradient id="hair" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2E4560"/><stop offset="1" stop-color="#1B334D"/>
+    </linearGradient>
+    <linearGradient id="steth" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#B9C7D6"/><stop offset="1" stop-color="#8FA5BA"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+  </defs>
+
+  <!-- ambient glow -->
+  <circle cx="260" cy="300" r="235" fill="url(#glow)"/>
+  <ellipse cx="260" cy="596" rx="180" ry="26" fill="#102A43" opacity="0.10" filter="url(#soft)"/>
+
+  <!-- ══ torso ══ -->
+  <!-- coat body -->
+  <path d="M96 640 C112 470 176 404 260 404 C344 404 408 470 424 640 L386 640 C376 540 352 486 318 462 L318 640 L202 640 L202 462 C168 486 144 540 134 640 Z" fill="url(#coat)"/>
+  <!-- coat shading right -->
+  <path d="M386 640 C376 540 352 486 318 462 L318 640 Z" fill="url(#coatShade)" opacity="0.7"/>
+  <!-- lapels -->
+  <path d="M260 404 L318 462 L296 640 L236 640 L212 470 Z" fill="url(#coat)" stroke="#D6E4F0" stroke-width="2"/>
+  <path d="M260 404 L318 462 L300 548 L262 502 Z" fill="#F4F9FD"/>
+  <path d="M260 404 L202 462 L226 548 L262 502 Z" fill="url(#coatShade)"/>
+  <!-- inner scrub neckline -->
+  <path d="M212 470 C228 448 292 448 308 470 L292 552 L262 510 L232 552 Z" fill="url(#scrub)"/>
+  <!-- collar -->
+  <path d="M212 470 C230 452 290 452 308 470 L316 458 C294 436 226 436 204 458 Z" fill="#17537E"/>
+  <!-- pocket + pen -->
+  <rect x="316" y="560" width="58" height="10" rx="5" fill="#D6E4F0"/>
+  <rect x="330" y="528" width="6" height="34" rx="3" fill="#16B8A6"/>
+  <rect x="340" y="536" width="6" height="26" rx="3" fill="#1769AA"/>
+
+  <!-- ══ head ══ -->
+  <!-- neck -->
+  <path d="M236 344 h48 v70 c-14 10-34 10-48 0 Z" fill="url(#skin)"/>
+  <!-- face -->
+  <path d="M260 118 c58 0 84 46 84 102 0 66-42 120-84 120s-84-54-84-120c0-56 26-102 84-102 Z" fill="url(#skin)"/>
+  <!-- ears -->
+  <circle cx="176" cy="238" r="13" fill="url(#skin)"/><circle cx="344" cy="238" r="13" fill="url(#skin)"/>
+  <!-- hair -->
+  <path d="M176 216 c4-74 44-118 84-118 s80 44 84 118 c-8-30-22-46-34-50-10 14-30 20-50 20s-40-6-50-20c-12 4-26 20-34 50 Z" fill="url(#hair)"/>
+  <!-- brows -->
+  <path d="M216 218 q16-8 32-2" stroke="#20364F" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <path d="M272 216 q16-6 32 2" stroke="#20364F" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <!-- eyes -->
+  <circle cx="232" cy="240" r="5" fill="#1B334D"/><circle cx="288" cy="240" r="5" fill="#1B334D"/>
+  <!-- nose -->
+  <path d="M260 244 v26 q-8 8-14 4" stroke="#D9A98C" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <!-- smile -->
+  <path d="M240 292 q20 16 40 0" stroke="#C98F76" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <!-- cheeks -->
+  <circle cx="212" cy="272" r="10" fill="#F0B9A0" opacity="0.35"/>
+  <circle cx="308" cy="272" r="10" fill="#F0B9A0" opacity="0.35"/>
+
+  <!-- ══ stethoscope ══ -->
+  <path d="M232 446 C206 466 196 512 216 548 C236 584 288 588 306 552" stroke="url(#steth)" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <circle cx="306" cy="560" r="17" fill="#FFFFFF" stroke="#8FA5BA" stroke-width="6"/>
+  <circle cx="306" cy="560" r="6" fill="#C9DAEA"/>
+  <path d="M290 440 C322 448 342 470 350 502" stroke="url(#steth)" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <!-- earpieces -->
+  <circle cx="222" cy="440" r="7" fill="#8FA5BA"/><circle cx="296" cy="434" r="7" fill="#8FA5BA"/>
+
+  <!-- ID badge -->
+  <g>
+    <rect x="226" y="470" width="52" height="76" rx="8" fill="#FFFFFF" stroke="#D6E4F0" stroke-width="2"/>
+    <circle cx="252" cy="490" r="11" fill="#1769AA"/>
+    <rect x="236" y="510" width="32" height="5" rx="2.5" fill="#C9DAEA"/>
+    <rect x="240" y="522" width="24" height="5" rx="2.5" fill="#16B8A6"/>
+  </g>
+
+  <!-- floating medical symbols (kept minimal) -->
+  <g opacity="0.85">
+    <path d="M448 128 l0 26 M435 141 l26 0" stroke="#16B8A6" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="70" cy="150" r="6" fill="#1769AA" opacity="0.5"/>
+    <path d="M44 452 q8-10 16 0 t16 0" stroke="#8FA5BA" stroke-width="4" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>

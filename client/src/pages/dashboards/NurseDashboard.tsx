@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, HeartPulse } from "lucide-react";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { ArrowRight, HeartPulse, Users, Clock, CheckCircle2, Stethoscope } from "lucide-react";
+import { DashboardHero } from "@/components/shared/DashboardHero";
+import { Stagger, StaggerItem } from "@/components/shared/motion";
 import { StatGridLoader, SectionLoader } from "@/components/shared/SectionLoader";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { StatCard } from "@/components/shared/StatCard";
@@ -12,10 +13,13 @@ import { useApi } from "@/hooks/useApi";
 import { appointmentsService } from "@/services/resources";
 import { getIcon } from "@/lib/icons";
 import { nameOf } from "@/lib/format";
+import { useAuth } from "@/context/AuthContext";
 import type { Appointment, ListResponse } from "@/types";
 import type { Stat } from "@/data/demo";
 
 export default function NurseDashboard() {
+  const { user } = useAuth();
+  const nurseName = user?.name ?? "Nurse";
   const { data, loading, error, refetch } = useApi<{ appointments: ListResponse<Appointment> }>(async () => {
     const appointments = await appointmentsService.list({ limit: 100 });
     return { appointments };
@@ -68,13 +72,31 @@ export default function NurseDashboard() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Nurse Station" description="Your assigned patients and today's ward activity." />
+      <DashboardHero
+        name={nurseName}
+        tagline="Today's ward patients, vital monitoring and nursing tasks."
+        roleBadge="Nurse Station"
+        badgeIcon={HeartPulse}
+        gradientClass="from-[#9D174D] to-[#102A43]"
+        glowColor="rgba(236,72,153,0.22)"
+        actions={[
+          { label: "My Patients", to: "/app/nurse/patients", icon: Users, variant: "primary" },
+          { label: "Vitals", to: "/app/nurse/vitals", icon: HeartPulse, variant: "outline" },
+        ]}
+        stats={[
+          { icon: Users, label: "today's patients", value: String(new Set(todays.map((a) => nameOf(a.patientId))).size), accentClass: "text-pink-300" },
+          { icon: Clock, label: "pending", value: String(pending), accentClass: "text-amber-300" },
+          { icon: CheckCircle2, label: "completed", value: String(data.appointments.items.filter((a) => a.status === "completed").length), accentClass: "text-green-300" },
+        ]}
+      />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <Stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s, i) => (
-          <StatCard key={s.label} label={s.label} value={s.value} icon={getIcon(s.icon)} accent={i % 2 === 0 ? "navy" : "teal"} />
+          <StaggerItem key={s.label}>
+            <StatCard label={s.label} value={s.value} icon={getIcon(s.icon)} accent={i % 2 === 0 ? "navy" : "teal"} />
+          </StaggerItem>
         ))}
-      </div>
+      </Stagger>
 
       <Card className="p-5">
         <div className="mb-3 flex items-center justify-between">

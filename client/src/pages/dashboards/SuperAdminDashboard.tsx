@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ClipboardCheck, ShieldCheck } from "lucide-react";
+import { ArrowRight, Building2, ClipboardCheck, ShieldCheck, Users } from "lucide-react";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { DashboardHero } from "@/components/shared/DashboardHero";
+import { Stagger, StaggerItem } from "@/components/shared/motion";
 import { StatGridLoader, SectionLoader } from "@/components/shared/SectionLoader";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { StatCard } from "@/components/shared/StatCard";
@@ -13,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { DonutChart } from "@/components/shared/Charts";
 import { useApi } from "@/hooks/useApi";
 import { hospitalsService, usersService, auditService } from "@/services/resources";
+import { useAuth } from "@/context/AuthContext";
 import { apiErrorMessage } from "@/services/api";
 import { getIcon } from "@/lib/icons";
 import type { AuditLog, Hospital, ListResponse, User } from "@/types";
@@ -31,6 +33,8 @@ const statusBadge = (s: Hospital["status"]) =>
   : <Badge variant="outline">{s}</Badge>;
 
 export default function SuperAdminDashboard() {
+  const { user } = useAuth();
+  const adminName = user?.name ?? "Admin";
   const [acting, setActing] = useState<string | null>(null);
   const { data, loading, error, refetch } = useApi<Bundle>(async () => {
     const [hospitals, users, audit] = await Promise.all([
@@ -121,17 +125,31 @@ export default function SuperAdminDashboard() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Super Admin Console"
-        description="Platform-wide oversight of hospitals, users and audit activity."
-        actions={pending > 0 ? <Button asChild><Link to="/app/super-admin/approvals"><ClipboardCheck className="h-4 w-4" /> {pending} pending</Link></Button> : undefined}
+      <DashboardHero
+        name={adminName}
+        tagline="Platform-wide oversight of hospitals, users and audit activity."
+        roleBadge="Super Admin Console"
+        badgeIcon={ShieldCheck}
+        gradientClass="from-[#1769AA] to-[#102A43]"
+        glowColor="rgba(23,105,170,0.3)"
+        actions={[
+          { label: `${pending} pending approval${pending !== 1 ? "s" : ""}`, to: "/app/super-admin/approvals", icon: ClipboardCheck, variant: "primary" },
+          { label: "All Hospitals", to: "/app/super-admin/hospitals", icon: Building2, variant: "outline" },
+        ]}
+        stats={[
+          { icon: Building2,   label: "hospitals",     value: String(data.hospitals.total), accentClass: "text-teal-300" },
+          { icon: Users,       label: "platform users", value: String(data.users.total),     accentClass: "text-blue-300" },
+          { icon: ShieldCheck, label: "audit events",   value: String(data.audit.total),     accentClass: "text-green-300" },
+        ]}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <Stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s, i) => (
-          <StatCard key={s.label} label={s.label} value={s.value} icon={getIcon(s.icon)} accent={i % 2 === 0 ? "navy" : "teal"} />
+          <StaggerItem key={s.label}>
+            <StatCard label={s.label} value={s.value} icon={getIcon(s.icon)} accent={i % 2 === 0 ? "navy" : "teal"} />
+          </StaggerItem>
         ))}
-      </div>
+      </Stagger>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="p-5 lg:col-span-2">

@@ -17,6 +17,11 @@ import staffRoutes from "./staffRoutes.js";
 import userRoutes from "./userRoutes.js";
 import invoiceRoutes from "./invoiceRoutes.js";
 import settingsRoutes from "./settingsRoutes.js";
+import paymentRoutes from "./paymentRoutes.js";
+import uploadRoutes from "./uploadRoutes.js";
+import vitalsRoutes from "./vitalsRoutes.js";
+import timelineRoutes from "./timelineRoutes.js";
+import commissionRoutes from "./commissionRoutes.js";
 
 const router = Router();
 
@@ -42,5 +47,10 @@ router.use("/staff", staffRoutes);
 router.use("/users", userRoutes);
 router.use("/invoices", invoiceRoutes);
 router.use("/settings", settingsRoutes);
+router.use("/payments", paymentRoutes);
+router.use("/upload", uploadRoutes);
+router.use("/vitals", vitalsRoutes);
+router.use("/timeline", timelineRoutes);
+router.use("/commissions", commissionRoutes);
 
 export default router;

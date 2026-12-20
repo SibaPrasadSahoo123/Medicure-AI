@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
-import { BellRing, CalendarClock, Pill, ShieldCheck } from "lucide-react";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { BellRing, CalendarClock, Pill, ShieldCheck, Users, HeartHandshake } from "lucide-react";
+import { DashboardHero } from "@/components/shared/DashboardHero";
+import { Stagger, StaggerItem } from "@/components/shared/motion";
 import { StatGridLoader, SectionLoader } from "@/components/shared/SectionLoader";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { StatCard } from "@/components/shared/StatCard";
@@ -10,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { ConsentStatusBadge } from "@/components/shared/StatusBadge";
 import { useApi } from "@/hooks/useApi";
 import { caregiversService, consentsService } from "@/services/resources";
+import { useAuth } from "@/context/AuthContext";
 import { getIcon } from "@/lib/icons";
 import { formatDate } from "@/lib/format";
 import type { Consent, ListResponse, CaregiverRecord, Reminder } from "@/types";
@@ -22,6 +24,8 @@ interface Bundle {
 }
 
 export default function CaregiverDashboard() {
+  const { user } = useAuth();
+  const caregiverName = user?.name ?? "Caregiver";
   const { data, loading, error, refetch } = useApi<Bundle>(async () => {
     const [caregivers, consents, reminders] = await Promise.all([
       caregiversService.list({ limit: 100 }),
@@ -63,13 +67,31 @@ export default function CaregiverDashboard() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Caregiver Portal" description="Limited access to authorised patient information only." />
+      <DashboardHero
+        name={caregiverName}
+        tagline="Limited access to authorised patient information only."
+        roleBadge="Caregiver Portal"
+        badgeIcon={HeartHandshake}
+        gradientClass="from-[#5B21B6] to-[#102A43]"
+        glowColor="rgba(91,33,182,0.28)"
+        actions={[
+          { label: "Patient View", to: "/app/caregiver/patient", icon: Users, variant: "primary" },
+          { label: "Reminders", to: "/app/caregiver/reminders", icon: BellRing, variant: "outline" },
+        ]}
+        stats={[
+          { icon: Users,          label: "authorised patients",    value: String(data.caregivers.total), accentClass: "text-purple-300" },
+          { icon: ShieldCheck,    label: "active permissions",     value: String(data.consents.items.filter((c) => c.status === "active").length), accentClass: "text-teal-300" },
+          { icon: CalendarClock,  label: "days access left",       value: `${daysLeft}d`, accentClass: "text-blue-300" },
+        ]}
+      />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <Stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s, i) => (
-          <StatCard key={s.label} label={s.label} value={s.value} icon={getIcon(s.icon)} accent={i % 2 === 0 ? "navy" : "teal"} />
+          <StaggerItem key={s.label}>
+            <StatCard label={s.label} value={s.value} icon={getIcon(s.icon)} accent={i % 2 === 0 ? "navy" : "teal"} />
+          </StaggerItem>
         ))}
-      </div>
+      </Stagger>
 
       {activeConsent && (
         <Card className="border-secondary/40 bg-secondary/5 p-5">

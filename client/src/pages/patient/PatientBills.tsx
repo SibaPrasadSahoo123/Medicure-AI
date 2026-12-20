@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  Receipt, CheckCircle2, Clock, XCircle, Eye, Pill, Undo2, Printer,
+  Receipt, CheckCircle2, Clock, XCircle, Eye, Pill, Undo2, Printer, CreditCard, Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader }             from "@/components/shared/PageHeader";
@@ -20,9 +20,11 @@ import {
 } from "@/components/shared/StatusBadge";
 import { useApi }                from "@/hooks/useApi";
 import { invoicesService, pharmacyService } from "@/services/resources";
+import { paymentsService, startRazorpayCheckout } from "@/services/payments";
 import { apiErrorMessage }       from "@/services/api";
 import { formatDate, money, nameOf } from "@/lib/format";
-import type { Invoice, InvoiceItem } from "@/types";
+import type { Invoice, InvoiceItem, Payment } from "@/types";
+
 
 const STATUS_CFG: Record<string, { icon: typeof Clock; label: string; variant: "default" | "secondary" | "success" | "warning" | "danger" }> = {
   pending:   { icon: Clock,         label: "Pending",  variant: "warning" },
@@ -45,10 +47,17 @@ interface InvoiceDetail { invoice: Invoice; items: InvoiceItem[] }
 export default function PatientBills() {
   const [detail, setDetail]       = useState<InvoiceDetail | null>(null);
   const [loadingDetail, setLD]    = useState(false);
+  const [payingId, setPayingId]   = useState<string | null>(null);
 
   const { data, loading, error, refetch } = useApi(
     () => invoicesService.list({ limit: 100 }), []
   );
+
+  // Verified payment history (server-confirmed transactions only).
+  const { data: payData, refetch: refetchPayments } = useApi(
+    () => paymentsService.list({ limit: 50 }), []
+  );
+
 
   // Patient dispensing history (7.5)
   const { data: dispData, loading: dispLoading } = useApi(
@@ -79,6 +88,92 @@ th,td{border:1px solid #ddd;padding:8px;text-align:left}th{background:#f5f5f5}</
 </body></html>`;
     const w = window.open("", "_blank");
     if (w) { w.document.write(html); w.document.close(); w.print(); }
+  };
+
+  const printReceipt = (p: Payment) => {
+    const html = `<!DOCTYPE html><html><head><title>Receipt ${p.receiptNumber ?? ""}</title>
+<style>body{font-family:sans-serif;padding:32px;max-width:640px;margin:0 auto}
+h2{margin-bottom:2px}table{width:100%;border-collapse:collapse;margin-top:16px}
+th,td{border:1px solid #ddd;padding:8px;text-align:left}th{background:#f5f5f5}
+.muted{color:#666;font-size:12px}</style></head><body>
+<h2>Medicure AI — Payment Receipt</h2>
+<p class="muted">Receipt No: ${p.receiptNumber ?? p._id.slice(-6).toUpperCase()}</p>
+<table>
+<tr><th>Service</th><td>${p.serviceName ?? p.serviceType}</td></tr>
+<tr><th>Amount</th><td>₹${(p.amountInr ?? p.amount / 100).toFixed(2)} ${p.currency}</td></tr>
+<tr><th>Status</th><td>${p.status.toUpperCase()}</td></tr>
+<tr><th>Razorpay Payment ID</th><td>${p.razorpayPaymentId ?? "—"}</td></tr>
+<tr><th>Razorpay Order ID</th><td>${p.razorpayOrderId ?? "—"}</td></tr>
+<tr><th>Method</th><td>${p.paymentMethod ?? "—"}</td></tr>
+<tr><th>Date</th><td>${formatDate(p.createdAt)}</td></tr>
+</table>
+<p class="muted" style="margin-top:16px">This receipt confirms a server-verified payment.
+For medical advice, always consult your doctor.</p>
+</body></html>`;
+    const w = window.open("", "_blank");
+    if (w) { w.document.write(html); w.document.close(); w.print(); }
+  };
+
+  /**
+   * Pay Now — creates a server order (amount computed from the invoice),
+   * opens Razorpay Checkout, then verifies the payment server-side.
+   * The UI only marks anything as paid from the VERIFIED response.
+   */
+  const payNow = async (inv: Invoice) => {
+    if (payingId) return; // prevent double submissions
+    setPayingId(inv._id);
+    try {
+      const cfg = await paymentsService.config();
+      if (!cfg.configured || !cfg.keyId) {
+        toast.error("Online payment is not configured on this server yet. Please pay at the hospital desk.");
+        return;
+      }
+
+      const order = await paymentsService.createOrder({
+        serviceType: "invoice",
+        serviceRefId: inv._id,
+      });
+
+      if (order.free || order.alreadyPaid) {
+        toast.success(order.alreadyPaid ? "This bill is already paid." : "No payment required for this bill.");
+        await Promise.all([refetch(), refetchPayments()]);
+        return;
+      }
+      if (!order.orderId || !order.keyId) {
+        toast.error("Could not start payment. Please try again.");
+        return;
+      }
+
+      await startRazorpayCheckout({
+        keyId: order.keyId,
+        orderId: order.orderId,
+        amountPaise: order.amount ?? 0,
+        currency: order.currency,
+        description: `Bill payment — ${inv.invoiceNumber ?? "Medicure bill"}`,
+        onSuccess: async (rz) => {
+          try {
+            const verified = await paymentsService.verify({
+              razorpay_order_id: rz.razorpay_order_id,
+              razorpay_payment_id: rz.razorpay_payment_id,
+              razorpay_signature: rz.razorpay_signature,
+            });
+            if (verified.verified) {
+              toast.success(`Payment successful — receipt ${verified.payment.receiptNumber ?? ""}`);
+              await Promise.all([refetch(), refetchPayments()]);
+            } else {
+              toast.error("Payment could not be verified. Nothing was marked paid — please retry.");
+            }
+          } catch (e) {
+            toast.error(apiErrorMessage(e, "Payment verification failed. Please retry."));
+          }
+        },
+        onDismiss: () => toast.info("Payment cancelled — you can retry anytime from Pay Now."),
+      });
+    } catch (e) {
+      toast.error(apiErrorMessage(e, "Payment could not be started. Please retry."));
+    } finally {
+      setPayingId(null);
+    }
   };
 
   if (loading) return (
@@ -250,6 +345,22 @@ th,td{border:1px solid #ddd;padding:8px;text-align:left}th{background:#f5f5f5}</
                           <p className="text-xs text-amber-600">Payment pending</p>
                         )}
                       </div>
+                      {["pending", "unpaid"].includes(inv.status) && (
+                        <Button size="sm" className="h-8 gap-1"
+                          disabled={payingId === inv._id}
+                          onClick={() => payNow(inv)}>
+                          {payingId === inv._id ? (
+                            <>
+                              <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                              Paying…
+                            </>
+                          ) : (
+                            <>
+                              <CreditCard className="h-3.5 w-3.5" /> Pay Now
+                            </>
+                          )}
+                        </Button>
+                      )}
                       <Button size="sm" variant="ghost" className="h-8 gap-1"
                         onClick={() => openDetail(inv)}>
                         <Eye className="h-3.5 w-3.5" /> View
@@ -259,6 +370,55 @@ th,td{border:1px solid #ddd;padding:8px;text-align:left}th{background:#f5f5f5}</
                 </Card>
               );
             })}
+          </div>
+        )}
+      </section>
+
+      {/* Payment history — server-verified transactions only */}
+      <section>
+        <div className="mb-3 flex items-center gap-2">
+          <Wallet className="h-4 w-4 text-secondary" />
+          <h2 className="text-base font-semibold">Payment History</h2>
+        </div>
+        {(payData?.items ?? []).length === 0 ? (
+          <EmptyState icon={Wallet} title="No online payments yet"
+            description="Your Razorpay payment receipts will appear here." />
+        ) : (
+          <div className="space-y-3">
+            {(payData?.items ?? []).map(p => (
+              <Card key={p._id} className="p-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary/10 text-secondary">
+                      <CreditCard className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold">
+                        {p.serviceName ?? (p.serviceType === "appointment" ? "Consultation fee" : `${p.serviceType} payment`)}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {p.receiptNumber ? `${p.receiptNumber} · ` : ""}{formatDate(p.createdAt)}
+                        {p.razorpayPaymentId ? ` · ${p.razorpayPaymentId}` : ""}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="text-right">
+                      <p className="font-bold">₹{(p.amountInr ?? p.amount / 100).toFixed(2)}</p>
+                      <Badge variant={p.status === "captured" ? "success" : p.status === "failed" ? "danger" : "warning"} className="text-xs">
+                        {p.status}
+                      </Badge>
+                    </div>
+                    {p.status === "captured" && (
+                      <Button size="sm" variant="outline" className="h-8 gap-1"
+                        onClick={() => printReceipt(p)}>
+                        <Printer className="h-3.5 w-3.5" /> Receipt
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </Card>
+            ))}
           </div>
         )}
       </section>

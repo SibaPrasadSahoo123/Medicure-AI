@@ -43,6 +43,14 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        brand: {
+          navy: "#102A43",
+          blue: "#1769AA",
+          teal: "#16B8A6",
+          sky: "#F5F9FC",
+          ink: "#142D4E",
+          steel: "#64748B",
+        },
         navy: {
           DEFAULT: "hsl(var(--navy))",
           foreground: "hsl(var(--navy-foreground))",

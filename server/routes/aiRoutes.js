@@ -8,6 +8,8 @@ import {
   summarise,
   patientApprove,
   doctorApprove,
+  doctorReject,
+  analyzeSymptoms,
   listRecords,
   getRecord,
   listLanguages,
@@ -57,6 +59,14 @@ router.post(
   summarise
 );
 
+// ── Gemini symptom analysis (patient-confirmed input) ─────────────────────
+router.post(
+  "/analyze-symptoms",
+  protect,
+  requireRole("patient", "hospital_admin", "super_admin"),
+  analyzeSymptoms
+);
+
 // ── Patient review & approval ─────────────────────────────────────────────
 router.patch(
   "/patient-approve/:id",
@@ -71,6 +81,14 @@ router.patch(
   protect,
   requireRole("doctor", "hospital_admin", "super_admin"),
   doctorApprove
+);
+
+// ── Doctor clinical rejection (patient is notified) ───────────────────────
+router.patch(
+  "/doctor-reject/:id",
+  protect,
+  requireRole("doctor", "hospital_admin", "super_admin"),
+  doctorReject
 );
 
 // ── Record listing ────────────────────────────────────────────────────────

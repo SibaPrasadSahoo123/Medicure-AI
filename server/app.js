@@ -9,6 +9,7 @@ import { fileURLToPath } from "url";
 import apiRoutes from "./routes/index.js";
 import { errorHandler, notFound } from "./middleware/error.js";
 import { config } from "./config/env.js";
+import { razorpayWebhook } from "./controllers/paymentController.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -22,6 +23,15 @@ export function createApp() {
       credentials: true,
     })
   );
+
+  // ── Razorpay webhook — MUST be mounted before the JSON body parser so the
+  // raw request body is available for HMAC signature verification. ──────────
+  app.post(
+    "/api/payments/webhook",
+    express.raw({ type: "application/json", limit: "1mb" }),
+    razorpayWebhook
+  );
+
   app.use(express.json({ limit: "1mb" }));
   app.use(express.urlencoded({ extended: true }));
 

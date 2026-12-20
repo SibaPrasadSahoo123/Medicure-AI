@@ -11,6 +11,7 @@ import {
   FileText,
   FlaskConical,
   Pill,
+  CreditCard,
   Receipt,
   HeartPulse,
   CalendarClock,
@@ -20,6 +21,8 @@ import {
   FolderLock,
   ListChecks,
   ClipboardCheck,
+  Activity,
+  Percent,
 } from "lucide-react";
 import type { Role } from "@/types";
 
@@ -49,9 +52,11 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
     {
       label: "Platform",
       items: [
-        { label: "Users", to: "/app/super-admin/users", icon: Users },
-        { label: "Audit Logs", to: "/app/super-admin/audit-logs", icon: ShieldCheck },
-        { label: "Settings", to: "/app/super-admin/settings", icon: Settings },
+        { label: "Users",       to: "/app/super-admin/users",       icon: Users },
+        { label: "Audit Logs",  to: "/app/super-admin/audit-logs",  icon: ShieldCheck },
+        { label: "Payments",    to: "/app/super-admin/payments",    icon: CreditCard },
+        { label: "Commission",  to: "/app/super-admin/commissions", icon: Percent },
+        { label: "Settings",    to: "/app/super-admin/settings",    icon: Settings },
       ],
     },
   ],
@@ -70,6 +75,7 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
         { label: "Departments", to: "/app/hospital-admin/departments", icon: FolderLock },
         { label: "Schedules", to: "/app/hospital-admin/schedules", icon: CalendarDays },
         { label: "Appointments", to: "/app/hospital-admin/appointments", icon: ClipboardList },
+        { label: "Payments", to: "/app/hospital-admin/payments", icon: CreditCard },
       ],
     },
   ],
@@ -107,18 +113,20 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
     {
       label: "Health",
       items: [
-        { label: "Dashboard", to: "/app/patient/dashboard", icon: LayoutDashboard },
-        { label: "Book Appointment", to: "/app/patient/book", icon: CalendarDays },
-        { label: "Records", to: "/app/patient/records", icon: FileText },
-        { label: "AI Summary", to: "/app/patient/ai-upload", icon: HeartHandshake },
+        { label: "Dashboard",           to: "/app/patient/dashboard",         icon: LayoutDashboard },
+        { label: "Medical History",     to: "/app/patient/medical-history",   icon: ClipboardList },
+        { label: "Book Appointment",    to: "/app/patient/book",              icon: CalendarDays },
+        { label: "Records",             to: "/app/patient/records",           icon: FileText },
+        { label: "AI Summary",          to: "/app/patient/ai-upload",         icon: HeartHandshake },
+        { label: "Health Analytics",    to: "/app/patient/health-analytics",  icon: Activity },
       ],
     },
     {
       label: "Access",
       items: [
-        { label: "Consents", to: "/app/patient/consents", icon: ShieldCheck },
-        { label: "Bills", to: "/app/patient/bills", icon: Receipt },
-        { label: "History", to: "/app/patient/history", icon: History },
+        { label: "Consents",  to: "/app/patient/consents", icon: ShieldCheck },
+        { label: "Bills",     to: "/app/patient/bills",    icon: Receipt },
+        { label: "History",   to: "/app/patient/history",  icon: History },
       ],
     },
   ],

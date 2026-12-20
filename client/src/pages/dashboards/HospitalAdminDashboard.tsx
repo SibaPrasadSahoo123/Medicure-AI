@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Plus } from "lucide-react";
+import { ArrowRight, Building2, Plus, Stethoscope, Users, CalendarDays, ListChecks } from "lucide-react";
+import { DashboardHero } from "@/components/shared/DashboardHero";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { Stagger, StaggerItem } from "@/components/shared/motion";
 import { StatGridLoader, SectionLoader } from "@/components/shared/SectionLoader";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { StatCard } from "@/components/shared/StatCard";
@@ -11,6 +13,7 @@ import { CategoryBarChart, TrendAreaChart } from "@/components/shared/Charts";
 import { AppointmentStatusBadge } from "@/components/shared/StatusBadge";
 import { useApi } from "@/hooks/useApi";
 import { appointmentsService, doctorsService, patientsService } from "@/services/resources";
+import { useAuth } from "@/context/AuthContext";
 import { getIcon } from "@/lib/icons";
 import { nameOf } from "@/lib/format";
 import type { Appointment, Doctor, PatientProfile, ListResponse } from "@/types";
@@ -31,6 +34,8 @@ const columns: Column<Appointment>[] = [
 ];
 
 export default function HospitalAdminDashboard() {
+  const { user } = useAuth();
+  const adminName = user?.name ?? "Admin";
   const { data, loading, error, refetch } = useApi<Bundle>(async () => {
     const [appointments, doctors, patients] = await Promise.all([
       appointmentsService.list({ limit: 100 }),
@@ -84,20 +89,36 @@ export default function HospitalAdminDashboard() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Hospital Administration"
-        description="Care Hospital — staff, schedules and operations."
-        actions={<Button asChild><Link to="/app/hospital-admin/staff"><Plus className="h-4 w-4" /> Add staff</Link></Button>}
+      <DashboardHero
+        name={adminName}
+        tagline="Manage staff, schedules, and hospital operations."
+        roleBadge="Hospital Administration"
+        badgeIcon={Building2}
+        gradientClass="from-[#B45309] to-[#102A43]"
+        glowColor="rgba(180,83,9,0.28)"
+        actions={[
+          { label: "Add Staff", to: "/app/hospital-admin/staff", icon: Users, variant: "primary" },
+          { label: "Appointments", to: "/app/hospital-admin/appointments", icon: CalendarDays, variant: "outline" },
+        ]}
+        stats={[
+          { icon: Stethoscope, label: "doctors",   value: String(data.doctors.total),   accentClass: "text-teal-300" },
+          { icon: Users,       label: "patients",  value: String(data.patients.total),  accentClass: "text-blue-300" },
+          { icon: CalendarDays, label: "today",    value: String(todays.length),        accentClass: "text-green-300" },
+        ]}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <Stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s, i) => (
-          <StatCard key={s.label} label={s.label} value={s.value} icon={getIcon(s.icon)} accent={i % 2 === 0 ? "navy" : "teal"} />
+          <StaggerItem key={s.label}>
+            <StatCard label={s.label} value={s.value} icon={getIcon(s.icon)} accent={i % 2 === 0 ? "navy" : "teal"} />
+          </StaggerItem>
         ))}
-      </div>
+      </Stagger>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2"><TrendAreaChart data={days} title="Appointments (last 7 days)" /></div>
+        <div className="lg:col-span-2">
+          <TrendAreaChart data={days} title="Appointments (last 7 days)" subtitle="Total bookings per day" />
+        </div>
         <CategoryBarChart data={byStatus.length ? byStatus : [{ label: "None", value: 0 }]} title="Appointments by Status" />
       </div>
 

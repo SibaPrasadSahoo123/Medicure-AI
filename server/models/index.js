@@ -20,3 +20,8 @@ export { Caregiver } from "./Caregiver.js";
 export { PatientConsent } from "./PatientConsent.js";
 export { Notification } from "./Notification.js";
 export { AuditLog } from "./AuditLog.js";
+export { Payment } from "./Payment.js";
+export { PaymentEvent } from "./PaymentEvent.js";
+export { Vitals } from "./Vitals.js";
+export { CommissionSettings }  from "./CommissionSettings.js";
+export { CommissionAllocation } from "./CommissionAllocation.js";

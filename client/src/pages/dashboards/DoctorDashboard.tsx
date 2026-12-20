@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ListChecks } from "lucide-react";
+import { ArrowRight, ListChecks, Stethoscope, FileText, ClipboardCheck, FlaskConical } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { DashboardHero } from "@/components/shared/DashboardHero";
+import { Stagger, StaggerItem } from "@/components/shared/motion";
 import { StatGridLoader, SectionLoader } from "@/components/shared/SectionLoader";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { StatCard } from "@/components/shared/StatCard";
@@ -15,6 +17,7 @@ import { appointmentsService, prescriptionsService } from "@/services/resources"
 import { apiErrorMessage } from "@/services/api";
 import { getIcon } from "@/lib/icons";
 import { nameOf } from "@/lib/format";
+import { useAuth } from "@/context/AuthContext";
 import type { Appointment, ListResponse, Prescription } from "@/types";
 import type { Stat } from "@/data/demo";
 
@@ -24,6 +27,8 @@ interface Bundle {
 }
 
 export default function DoctorDashboard() {
+  const { user } = useAuth();
+  const doctorName = user?.name ?? "Doctor";
   const [acting, setActing] = useState<string | null>(null);
   const { data, loading, error, refetch } = useApi<Bundle>(async () => {
     const [appointments, prescriptions] = await Promise.all([
@@ -129,13 +134,31 @@ export default function DoctorDashboard() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Doctor Workspace" description="Your appointment queue and clinical tasks." />
+      <DashboardHero
+        name={doctorName}
+        tagline="Your appointment queue, prescriptions, and clinical tasks."
+        roleBadge="Doctor Workspace"
+        badgeIcon={Stethoscope}
+        gradientClass="from-[#1769AA] to-[#102A43]"
+        glowColor="rgba(16,42,67,0.4)"
+        actions={[
+          { label: "My Queue", to: "/app/doctor/queue", icon: ListChecks, variant: "primary" },
+          { label: "AI Summaries", to: "/app/doctor/ai-summaries", icon: FlaskConical, variant: "outline" },
+        ]}
+        stats={[
+          { icon: getIcon("ListChecks"), label: "today", value: String(todays.length), accentClass: "text-teal-300" },
+          { icon: getIcon("CheckCircle2"), label: "completed", value: String(completedToday), accentClass: "text-green-300" },
+          { icon: getIcon("ClipboardCheck"), label: "pending Rx", value: String(pendingRx), accentClass: "text-amber-300" },
+        ]}
+      />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <Stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s, i) => (
-          <StatCard key={s.label} label={s.label} value={s.value} icon={getIcon(s.icon)} accent={i % 2 === 0 ? "navy" : "teal"} />
+          <StaggerItem key={s.label}>
+            <StatCard label={s.label} value={s.value} icon={getIcon(s.icon)} accent={i % 2 === 0 ? "navy" : "teal"} />
+          </StaggerItem>
         ))}
-      </div>
+      </Stagger>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-5">

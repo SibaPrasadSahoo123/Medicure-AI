@@ -340,3 +340,42 @@ export const photoResolveSchema = z.object({
 });
 
 export { objectId };
+
+// ── Payments (Razorpay) ───────────────────────────────────────────────────
+export const createPaymentOrderSchema = z
+  .object({
+    serviceType: z.enum(["appointment", "invoice", "lab", "pharmacy"]),
+    serviceRefId: objectId.optional(),
+    patientId: objectId.optional(), // admins acting on behalf of a patient
+    appointment: z
+      .object({
+        doctorId: objectId,
+        hospitalId: objectId,
+        departmentId: objectId.optional(),
+        slot: z.object({
+          date: z.string().min(4),
+          startTime: z.string().min(4),
+          endTime: z.string().min(4),
+        }),
+        reason: z.string().max(200).optional(),
+        concernText: z.string().max(2000).optional(),
+      })
+      .optional(),
+  })
+  .refine(
+    (d) =>
+      d.serviceType === "appointment"
+        ? Boolean(d.appointment?.doctorId && d.appointment?.hospitalId && d.appointment?.slot)
+        : Boolean(d.serviceRefId),
+    {
+      message:
+        "appointment details are required for appointment payments; serviceRefId is required otherwise.",
+      path: ["serviceType"],
+    }
+  );
+
+export const verifyPaymentSchema = z.object({
+  razorpay_order_id: z.string().min(6),
+  razorpay_payment_id: z.string().min(6),
+  razorpay_signature: z.string().min(8),
+});

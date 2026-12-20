@@ -23,8 +23,13 @@ export const authService = {
 
   me: () => get<{ success: boolean; user: User }>("/auth/me"),
 
-  updateMe: (payload: { name?: string; phone?: string }) =>
+  updateMe: (payload: { name?: string; phone?: string; avatar?: string; avatarPublicId?: string }) =>
     put<{ success: boolean; user: User }>("/auth/me", payload),
+
+  deleteMe: () =>
+    import("./api").then(({ api }) =>
+      api.delete<{ success: boolean; message: string }>("/auth/me").then(r => r.data)
+    ),
 
   refresh: (refreshToken: string) =>
     post<{ success: boolean; accessToken: string }>("/auth/refresh", { refreshToken }),

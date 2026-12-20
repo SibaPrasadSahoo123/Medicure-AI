@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, FlaskConical } from "lucide-react";
+import { ArrowRight, FlaskConical, CheckCircle2, Loader, BadgeCheck, Clock } from "lucide-react";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { DashboardHero } from "@/components/shared/DashboardHero";
+import { Stagger, StaggerItem } from "@/components/shared/motion";
 import { StatGridLoader, SectionLoader } from "@/components/shared/SectionLoader";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { StatCard } from "@/components/shared/StatCard";
@@ -14,6 +15,7 @@ import { useApi } from "@/hooks/useApi";
 import { labService } from "@/services/resources";
 import { apiErrorMessage } from "@/services/api";
 import { getIcon } from "@/lib/icons";
+import { useAuth } from "@/context/AuthContext";
 import type { LabOrder, LabResult, ListResponse } from "@/types";
 import type { Stat } from "@/data/demo";
 
@@ -30,6 +32,8 @@ const NEXT_STATUS: Record<string, string | null> = {
 };
 
 export default function LabDashboard() {
+  const { user } = useAuth();
+  const labName = user?.name ?? "Lab Staff";
   const [acting, setActing] = useState<string | null>(null);
   const { data, loading, error, refetch } = useApi<Bundle>(async () => {
     const [orders, results] = await Promise.all([labService.listOrders({ limit: 100 }), labService.listResults({ limit: 100 })]);
@@ -101,18 +105,36 @@ export default function LabDashboard() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Laboratory" description="Authorised test orders — process and upload results." />
+      <DashboardHero
+        name={labName}
+        tagline="Process test orders, track progress, and upload verified results."
+        roleBadge="Laboratory"
+        badgeIcon={FlaskConical}
+        gradientClass="from-[#0E7490] to-[#102A43]"
+        glowColor="rgba(14,116,144,0.3)"
+        actions={[
+          { label: "Test Orders", to: "/app/laboratory/orders", icon: FlaskConical, variant: "primary" },
+          { label: "Upload Results", to: "/app/laboratory/results", icon: BadgeCheck, variant: "outline" },
+        ]}
+        stats={[
+          { icon: Clock,         label: "pending",    value: String(counts.ordered),     accentClass: "text-amber-300" },
+          { icon: Loader,        label: "in progress", value: String(counts.in_progress), accentClass: "text-blue-300" },
+          { icon: CheckCircle2,  label: "completed",  value: String(counts.completed),   accentClass: "text-green-300" },
+        ]}
+      />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <Stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s, i) => (
-          <StatCard key={s.label} label={s.label} value={s.value} icon={getIcon(s.icon)} accent={i % 2 === 0 ? "navy" : "teal"} />
+          <StaggerItem key={s.label}>
+            <StatCard label={s.label} value={s.value} icon={getIcon(s.icon)} accent={i % 2 === 0 ? "navy" : "teal"} />
+          </StaggerItem>
         ))}
-      </div>
+      </Stagger>
 
       <Card className="p-5">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-base font-semibold">Test Orders</h2>
-          <Button asChild variant="ghost" size="sm"><Link to="/app/lab/orders">All <ArrowRight className="h-3.5 w-3.5" /></Link></Button>
+          <Button asChild variant="ghost" size="sm"><Link to="/app/laboratory/orders">All <ArrowRight className="h-3.5 w-3.5" /></Link></Button>
         </div>
         <DataTable columns={columns} data={data.orders.items} empty="No test orders." />
       </Card>

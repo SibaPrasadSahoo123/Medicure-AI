@@ -56,7 +56,11 @@ interface AuthContextValue {
   }) => Promise<User>;
   loginAsRole: (role: Role) => Promise<User>;
   logout: () => Promise<void>;
-  updateProfile: (payload: { name?: string; phone?: string }) => Promise<User>;
+  updateProfile: (payload: { name?: string; phone?: string; avatar?: string; avatarPublicId?: string }) => Promise<User>;
+  /** Update React state + localStorage from an already-saved User without making a second API call. */
+  syncUser: (updatedUser: User) => void;
+  /** Permanently delete the account: Firebase Auth credential + MongoDB document. */
+  deleteAccount: () => Promise<void>;
   forgotPassword: (email: string) => Promise<void>;
 }
 
@@ -253,12 +257,55 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // ── Update profile ──────────────────────────────────────────────────────
-  const updateProfile = useCallback(async (payload: { name?: string; phone?: string }) => {
+  const updateProfile = useCallback(async (payload: { name?: string; phone?: string; avatar?: string; avatarPublicId?: string }) => {
     const res = await authService.updateMe(payload);
     localStorage.setItem(TOKEN_KEYS.user, JSON.stringify(res.user));
     setUser(res.user);
     toast.success("Profile updated");
     return res.user;
+  }, []);
+
+  /**
+   * syncUser — update React state and localStorage from an already-fetched
+   * User object (e.g. after an avatar upload that called PUT /auth/me itself).
+   * Does NOT make a second API call and does NOT show a "Profile updated" toast.
+   */
+  const syncUser = useCallback((updatedUser: User) => {
+    localStorage.setItem(TOKEN_KEYS.user, JSON.stringify(updatedUser));
+    setUser(updatedUser);
+  }, []);
+
+  /**
+   * deleteAccount — permanently removes the account.
+   *
+   * Order of operations:
+   *   1. Delete the Firebase Auth credential (client-side, requires recent login).
+   *      This is done first because if the MongoDB step fails we can still try again;
+   *      if Firebase deletion fails first, nothing has been destroyed yet.
+   *   2. Soft-delete the MongoDB user document via DELETE /auth/me.
+   *   3. Clear the local session (same as logout).
+   */
+  const deleteAccount = useCallback(async () => {
+    const firebaseUser = (await import("@/lib/firebase")).auth.currentUser;
+    if (!firebaseUser) throw new Error("No Firebase session. Please sign in again and retry.");
+
+    // Step 1 — delete Firebase Auth credential. This requires a recent login;
+    // if it throws "requires-recent-login" the caller must reauthenticate first.
+    const { deleteUser } = await import("firebase/auth");
+    await deleteUser(firebaseUser);
+
+    // Step 2 — soft-delete MongoDB document (best-effort — Firebase is already gone).
+    try {
+      await authService.deleteMe();
+    } catch {
+      // Log silently — the Firebase account is already removed so the user
+      // can no longer authenticate. MongoDB cleanup is cosmetic at this point.
+    }
+
+    // Step 3 — clear local session exactly like logout.
+    clearSession();
+    setUser(null);
+    setAuthStatus("unauthenticated");
   }, []);
 
   const value = useMemo<AuthContextValue>(
@@ -274,9 +321,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loginAsRole,
       logout,
       updateProfile,
+      syncUser,
+      deleteAccount,
       forgotPassword,
     }),
-    [user, authStatus, login, firebaseEmailLogin, googleSignIn, register, loginAsRole, logout, updateProfile, forgotPassword]
+    [user, authStatus, login, firebaseEmailLogin, googleSignIn, register, loginAsRole, logout, updateProfile, syncUser, deleteAccount, forgotPassword]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

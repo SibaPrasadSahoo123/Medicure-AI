@@ -17,6 +17,10 @@ async function start() {
   initSocket(httpServer);
 
   httpServer.listen(config.port, () => {
+    // Keep-alive timeout must exceed the longest AI request (55 s Gemini + overhead).
+    // Node's default is 5 s, which causes the client to see ECONNRESET on slow Gemini calls.
+    httpServer.keepAliveTimeout = 90000;
+    httpServer.headersTimeout    = 95000;
     console.log(`[server] Medicure AI API running on http://localhost:${config.port} (${config.env})`);
   });
 }

@@ -42,6 +42,8 @@ import PatientConsents from "@/pages/patient/PatientConsents";
 import PatientBills from "@/pages/patient/PatientBills";
 import PatientHistory from "@/pages/patient/PatientHistory";
 import PatientRecords from "@/pages/patient/PatientRecords";
+import PatientMedicalHistory from "@/pages/patient/PatientMedicalHistory";
+import PatientHealthAnalytics from "@/pages/patient/PatientHealthAnalytics";
 
 // Caregiver pages
 import CaregiverPatientView from "@/pages/caregiver/CaregiverPatientView";
@@ -54,6 +56,8 @@ import CaregiverPermissions from "@/pages/caregiver/CaregiverPermissions";
 import Hospitals from "@/pages/superadmin/Hospitals";
 import Users from "@/pages/superadmin/Users";
 import AuditLogs from "@/pages/superadmin/AuditLogs";
+import CommissionSettingsPage from "@/pages/superadmin/CommissionSettings";
+import AdminPayments from "@/pages/payments/AdminPayments";
 
 // Hospital Admin sub-pages
 import Staff from "@/pages/hospitaladmin/Staff";
@@ -167,6 +171,12 @@ export default function App() {
               <Route path="super-admin/audit-logs" element={
                 <RequireRole roles={["super_admin"]}><AuditLogs /></RequireRole>
               } />
+              <Route path="super-admin/commissions" element={
+                <RequireRole roles={["super_admin"]}><CommissionSettingsPage /></RequireRole>
+              } />
+              <Route path="super-admin/payments" element={
+                <RequireRole roles={["super_admin"]}><AdminPayments /></RequireRole>
+              } />
               <Route path="super-admin/:section" element={
                 <RequireRole roles={["super_admin"]}><Placeholder /></RequireRole>
               } />
@@ -189,6 +199,9 @@ export default function App() {
               } />
               <Route path="hospital-admin/appointments" element={
                 <RequireRole roles={["hospital_admin"]}><HAAppointments /></RequireRole>
+              } />
+              <Route path="hospital-admin/payments" element={
+                <RequireRole roles={["hospital_admin"]}><AdminPayments /></RequireRole>
               } />
               <Route path="hospital-admin/:section" element={
                 <RequireRole roles={["hospital_admin"]}><Placeholder /></RequireRole>
@@ -281,6 +294,16 @@ export default function App() {
               <Route path="patient/history" element={
                 <RequireRole roles={["patient"]}>
                   <PatientHistory />
+                </RequireRole>
+              } />
+              <Route path="patient/medical-history" element={
+                <RequireRole roles={["patient"]}>
+                  <PatientMedicalHistory />
+                </RequireRole>
+              } />
+              <Route path="patient/health-analytics" element={
+                <RequireRole roles={["patient"]}>
+                  <PatientHealthAnalytics />
                 </RequireRole>
               } />
               <Route path="patient/:section" element={

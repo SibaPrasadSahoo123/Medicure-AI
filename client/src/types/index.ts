@@ -16,7 +16,8 @@ export interface User {
   name: string;
   email: string;
   role: Role;
-  avatar?: string;
+  avatar?: string;           // Cloudinary secure_url (or any HTTPS URL)
+  avatarPublicId?: string;   // Cloudinary public_id — used for server-side deletion
   hospitalId?: string;
   hospitalName?: string;
   phone?: string;
@@ -504,6 +505,7 @@ export interface Invoice {
 }
 
 export type ReminderType = "medication" | "appointment" | "vitals_check" | "other";
+
 export type ReminderStatus = "active" | "done" | "dismissed" | "auto_stopped";
 
 export interface Reminder {
@@ -520,4 +522,177 @@ export interface Reminder {
   autoStoppedReason?: string;
   notifyEmail?: boolean;
   createdAt?: string;
+}
+
+// ── Payments (Razorpay) ─────────────────────────────────────────────────────
+export type PaymentServiceType = "appointment" | "invoice" | "lab" | "pharmacy";
+export type PaymentStatus = "created" | "pending" | "authorized" | "captured" | "failed" | "refunded";
+
+export interface Payment {
+  _id: string;
+  receiptNumber?: string;
+  patientId: string | { _id: string; name: string; email?: string };
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
+  amount: number;          // paisa
+  amountInr?: number;      // rupees (server-computed convenience)
+  currency: string;
+  status: PaymentStatus;
+  paymentMethod?: string;
+  failureReason?: string;
+  serviceType: PaymentServiceType;
+  serviceRefId?: string;
+  serviceName?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface PaymentOrderResult {
+  success: boolean;
+  free?: boolean;
+  alreadyPaid?: boolean;
+  reused?: boolean;
+  orderId?: string;
+  amount?: number;
+  amountInr?: number;
+  currency?: string;
+  keyId?: string;
+  paymentId?: string;
+  payment?: Payment;
+}
+
+export interface PaymentVerifyResult {
+  success: boolean;
+  verified: boolean;
+  alreadyVerified?: boolean;
+  payment: Payment;
+  service?: { kind: string; appointment?: unknown; invoice?: unknown };
+}
+
+export interface PaymentsConfig {
+  success: boolean;
+  configured: boolean;
+  keyId: string;
+  currency: string;
+}
+
+// ── Vitals ────────────────────────────────────────────────────────────────────
+
+export interface Vitals {
+  _id: string;
+  patientId: string;
+  recordedBy: string;
+  hospitalId?: string;
+  recordedAt: string;
+  bloodPressureSystolic?: number;
+  bloodPressureDiastolic?: number;
+  heartRate?: number;
+  temperature?: number;
+  oxygenSaturation?: number;
+  bloodGlucose?: number;
+  weightKg?: number;
+  heightCm?: number;
+  bmi?: number;
+  source?: "nurse" | "patient_self" | "device" | "caregiver";
+  notes?: string;
+  createdAt?: string;
+}
+
+// ── Timeline ──────────────────────────────────────────────────────────────────
+
+export type TimelineEventType =
+  | "appointment" | "consultation" | "prescription"
+  | "lab_order" | "lab_result" | "medical_record"
+  | "payment" | "invoice" | "vitals";
+
+export interface TimelineEvent {
+  type: TimelineEventType;
+  date: string;
+  id: string;
+  title: string;
+  status?: string;
+  // type-specific optional fields
+  doctor?: string;
+  hospital?: string;
+  slotTime?: string;
+  diagnosis?: string;
+  notes?: string;
+  items?: PrescriptionItem[];
+  testName?: string;
+  testCode?: string;
+  priority?: string;
+  resultFileUrl?: string;
+  subType?: string;
+  fileUrl?: string;
+  amountInr?: number;
+  serviceType?: string;
+  receiptNumber?: string;
+  totalAmount?: number;
+  invoiceType?: string;
+  source?: string;
+  // raw backend document (use sparingly)
+  raw?: Record<string, unknown>;
+}
+
+// ── Consultation (extended) ───────────────────────────────────────────────────
+
+export interface Consultation {
+  _id: string;
+  appointmentId: string;
+  patientId: string;
+  doctorId: string | { _id: string; name: string };
+  hospitalId: string;
+  notes?: string;
+  diagnosis?: string;
+  followUpPlan?: string;
+  status: "draft" | "completed";
+  startedAt?: string;
+  endedAt?: string;
+  createdAt?: string;
+}
+
+// ── Commission ────────────────────────────────────────────────────────────────
+
+export interface CommissionSettings {
+  _id: string;
+  hospitalId?: string | null;
+  platformPct: number;
+  hospitalPct: number;
+  doctorPct: number;
+  routeEnabled: boolean;
+  notes?: string;
+  effectiveFrom?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type CommissionTransferStatus =
+  | "not_applicable" | "pending" | "processing"
+  | "processed" | "failed" | "reversed";
+
+export interface CommissionAllocation {
+  _id: string;
+  paymentId: string | { _id: string; razorpayPaymentId?: string; receiptNumber?: string; status: string; amount: number };
+  appointmentId?: string;
+  patientId: string | { _id: string; name: string; email?: string };
+  hospitalId: string | { _id: string; name: string };
+  doctorId: string | { _id: string; name: string };
+  grossAmountPaise: number;
+  platformPct: number;
+  hospitalPct: number;
+  doctorPct: number;
+  platformAmountInr: number;
+  hospitalAmountInr: number;
+  doctorAmountInr: number;
+  transferStatus: CommissionTransferStatus;
+  transferError?: string;
+  createdAt?: string;
+}
+
+export interface CommissionSummary {
+  totalGrossInr: number;
+  totalPlatformInr: number;
+  totalHospitalInr: number;
+  totalDoctorInr: number;
+  count: number;
 }

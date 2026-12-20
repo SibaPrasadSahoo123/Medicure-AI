@@ -1,16 +1,10 @@
 import { Link } from "react-router-dom";
 import {
-  ArrowRight,
-  Boxes,
-  Package,
-  Pill,
-  Receipt,
-  TrendingDown,
-  AlertTriangle,
-  FileText,
-  ClipboardList,
+  ArrowRight, Boxes, Package, Pill, Receipt,
+  TrendingDown, AlertTriangle, FileText, ClipboardList,
 } from "lucide-react";
-import { PageHeader }              from "@/components/shared/PageHeader";
+import { DashboardHero } from "@/components/shared/DashboardHero";
+import { Stagger, StaggerItem } from "@/components/shared/motion";
 import { StatCard }                from "@/components/shared/StatCard";
 import { DataTable, type Column }  from "@/components/shared/DataTable";
 import { StatGridLoader, SectionLoader } from "@/components/shared/SectionLoader";
@@ -20,6 +14,7 @@ import { Button }                  from "@/components/ui/button";
 import { PrescriptionStatusBadge, InvoiceStatusBadge } from "@/components/shared/StatusBadge";
 import { useApi }                  from "@/hooks/useApi";
 import { pharmacyService }         from "@/services/resources";
+import { useAuth }                 from "@/context/AuthContext";
 import { money, formatDate, nameOf } from "@/lib/format";
 import type { Prescription, Invoice, MedicineStats, ListResponse, Medicine } from "@/types";
 
@@ -31,6 +26,8 @@ interface DashboardBundle {
 }
 
 export default function PharmacyDashboard() {
+  const { user } = useAuth();
+  const pharmacistName = user?.name ?? "Pharmacist";
   const { data, loading, error, refetch } = useApi<DashboardBundle>(async () => {
     const [rxList, invoices, statsRes, medicines] = await Promise.all([
       pharmacyService.listPrescriptions({ limit: 10, status: "approved" }),
@@ -85,27 +82,43 @@ export default function PharmacyDashboard() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Pharmacy Dashboard"
-        description="Medicine inventory, prescriptions, dispensing, and billing at a glance."
-        actions={<Pill className="h-4 w-4 text-primary" />}
+      <DashboardHero
+        name={pharmacistName}
+        tagline="Medicine inventory, prescriptions, dispensing, and billing at a glance."
+        roleBadge="Pharmacy"
+        badgeIcon={Pill}
+        gradientClass="from-[#166534] to-[#102A43]"
+        glowColor="rgba(22,101,52,0.3)"
+        actions={[
+          { label: "Prescriptions", to: "/app/pharmacy/prescriptions", icon: FileText, variant: "primary" },
+          { label: "Inventory", to: "/app/pharmacy/inventory", icon: Boxes, variant: "outline" },
+        ]}
+        stats={[
+          { icon: Package,     label: "medicines",         value: String(stats.totalMedicines), accentClass: "text-green-300" },
+          { icon: TrendingDown, label: "low stock",        value: String(stats.lowStockCount),  accentClass: "text-amber-300" },
+          { icon: FileText,    label: "pending Rx",        value: String(pendingRx),            accentClass: "text-blue-300" },
+        ]}
       />
 
-      {/* ── Stats grid ── */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total Medicines"       value={String(stats.totalMedicines)}  icon={Package}      accent="navy" />
-        <StatCard label="Available Stock (units)"value={String(stats.totalStock)}     icon={Boxes}        accent="teal" />
-        <StatCard label="Low Stock Items"        value={String(stats.lowStockCount)}  icon={TrendingDown}  accent="navy" />
-        <StatCard label="Expired Medicines"      value={String(stats.expiredCount)}   icon={AlertTriangle} accent="teal" />
-      </div>
+      <Stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          { label: "Total Medicines",        value: String(stats.totalMedicines), icon: Package,      accent: "navy" as const },
+          { label: "Available Stock (units)", value: String(stats.totalStock),    icon: Boxes,        accent: "teal" as const },
+          { label: "Low Stock Items",         value: String(stats.lowStockCount), icon: TrendingDown,  accent: "navy" as const },
+          { label: "Expired Medicines",       value: String(stats.expiredCount),  icon: AlertTriangle, accent: "teal" as const },
+        ].map((s, i) => (
+          <StaggerItem key={s.label}>
+            <StatCard label={s.label} value={s.value} icon={s.icon} accent={s.accent} />
+          </StaggerItem>
+        ))}
+      </Stagger>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3">
         <StatCard label="Pending Prescriptions" value={String(pendingRx)}        icon={FileText}       accent="navy" />
         <StatCard label="Pending Invoices"       value={String(invoices.total)}   icon={Receipt}        accent="teal" />
         <StatCard label="Total Sales (session)"  value={money(totalSales)}        icon={ClipboardList}  accent="navy" />
       </div>
 
-      {/* ── Prescriptions pending dispense ── */}
       <Card className="p-5">
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -119,7 +132,6 @@ export default function PharmacyDashboard() {
         <DataTable columns={rxColumns} data={rxList.items} empty="No prescriptions pending dispensing." />
       </Card>
 
-      {/* ── Low-stock medicines alert ── */}
       {medicines.items.length > 0 && (
         <Card className="p-5 border-amber-300/60 bg-amber-50/40 dark:bg-amber-950/20">
           <div className="mb-3 flex items-center justify-between">
@@ -148,7 +160,6 @@ export default function PharmacyDashboard() {
         </Card>
       )}
 
-      {/* ── Recent invoices ── */}
       <Card className="p-5">
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">

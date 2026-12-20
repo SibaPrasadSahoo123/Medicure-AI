@@ -30,10 +30,14 @@ const userSchema = new mongoose.Schema(
       index: true,
     },
     phone: { type: String, trim: true },
+    // Profile picture — stored as a Cloudinary HTTPS URL.
+    avatar:         { type: String, default: "" },
+    // Cloudinary public_id — used by the server to destroy the asset on removal.
+    avatarPublicId: { type: String, default: "" },
     // Null for super_admin, patient and caregiver (patients aren't tied to a hospital)
     hospitalId: { type: mongoose.Schema.Types.ObjectId, ref: "Hospital", index: true },
     isApproved: { type: Boolean, default: true }, // false until hospital approved for staff
-    status: { type: String, enum: ["active", "inactive", "pending"], default: "active", index: true },
+    status: { type: String, enum: ["active", "inactive", "pending", "deleted"], default: "active", index: true },
     lastLoginAt: { type: Date },
     // Firebase UID — set when a user signs in via Firebase Auth.
     firebaseUid: { type: String, sparse: true, index: true },

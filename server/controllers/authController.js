@@ -147,10 +147,54 @@ export const me = async (req, res) => {
 export const updateMe = async (req, res, next) => {
   try {
     const allowed = {};
-    if (typeof req.body.name === "string") allowed.name = req.body.name;
-    if (typeof req.body.phone === "string") allowed.phone = req.body.phone;
+    if (typeof req.body.name        === "string") allowed.name        = req.body.name;
+    if (typeof req.body.phone       === "string") allowed.phone       = req.body.phone;
+    if (typeof req.body.avatar      === "string") allowed.avatar      = req.body.avatar;
+    if (typeof req.body.avatarPublicId === "string") allowed.avatarPublicId = req.body.avatarPublicId;
     const user = await User.findByIdAndUpdate(req.user._id, allowed, { new: true });
     res.json({ success: true, user: user.toJSON() });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * DELETE /auth/me
+ *
+ * Soft-deletes the authenticated user's MongoDB account.
+ * Hard deletion of the Firebase Auth credential is performed by the client
+ * using firebase/auth deleteUser() before calling this endpoint.
+ *
+ * We set status = "deleted" rather than removing the document immediately so
+ * linked medical records, audit logs and invoices retain their foreign-key
+ * references for the statutory medical-record retention period.
+ */
+export const deleteMe = async (req, res, next) => {
+  try {
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      {
+        status:       "deleted",
+        email:        `deleted_${Date.now()}_${req.user.email}`,  // free the email slot
+        name:         "Deleted User",
+        avatar:       "",
+        avatarPublicId: "",
+        firebaseUid:  null,
+      },
+      { new: true }
+    );
+    if (!user) throw ApiError.notFound("User not found.");
+
+    await auditService.log({
+      actorId:    req.user._id,
+      actorRole:  req.user.role,
+      action:     "auth.account.delete",
+      targetType: "user",
+      targetId:   req.user._id,
+      ip:         req.ip,
+    });
+
+    res.json({ success: true, message: "Account deleted. Firebase credentials were removed by the client." });
   } catch (err) {
     next(err);
   }

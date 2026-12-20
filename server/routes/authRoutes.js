@@ -13,6 +13,7 @@ import {
   logout,
   me,
   updateMe,
+  deleteMe,
   refresh,
   firebaseAuth,
 } from "../controllers/authController.js";
@@ -24,6 +25,7 @@ router.post("/login", validateBody(loginSchema), login);
 router.post("/logout", protect, logout);
 router.get("/me", protect, me);
 router.put("/me", protect, updateMe);
+router.delete("/me", protect, deleteMe);
 router.post("/refresh", validateBody(refreshTokenSchema), refresh);
 
 // Firebase Authentication — verify Firebase ID token and sync with MongoDB.

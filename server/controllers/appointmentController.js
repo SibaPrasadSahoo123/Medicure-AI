@@ -54,6 +54,25 @@ export const createAppointment = async (req, res, next) => {
     const doctor = await Doctor.findOne({ userId: req.body.doctorId, hospitalId: req.body.hospitalId });
     if (!doctor) throw ApiError.notFound("Doctor not found in this hospital");
 
+    // ── Double-booking guard: one live appointment per doctor slot ──────
+    if (req.body.slot?.date && req.body.slot?.startTime) {
+      const dayStart = new Date(req.body.slot.date);
+      dayStart.setHours(0, 0, 0, 0);
+      const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+      const clash = await Appointment.findOne({
+        doctorId: req.body.doctorId,
+        hospitalId: req.body.hospitalId,
+        "slot.date": { $gte: dayStart, $lt: dayEnd },
+        "slot.startTime": req.body.slot.startTime,
+        status: { $ne: "cancelled" },
+      });
+      if (clash) {
+        throw ApiError.conflict(
+          "This time slot has just been taken by another patient. Please pick a different slot."
+        );
+      }
+    }
+
     const appt = await Appointment.create({
       ...req.body,
       patientId,

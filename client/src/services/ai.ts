@@ -1,38 +1,46 @@
 import { api } from "./api";
-import type { MedicalRecord } from "@/types/ai";
+import type { AiAnalyzeResult, AiSummariseResult, MedicalRecord } from "@/types/ai";
 import type { ListResponse } from "@/types";
 
 export const aiApi = {
-  /** List supported STT/OCR languages from the server. */
+  /** List supported STT/OCR languages + provider capability flags. */
   languages: () =>
-    api.get<{ success: boolean; languages: { code: string; label: string }[] }>(
-      "/ai/languages"
+    api.get<{
+      success: boolean;
+      languages: { code: string; label: string }[];
+      sttConfigured: boolean;
+      geminiConfigured: boolean;
+      geminiModel: string;
+    }>("/ai/languages").then(r => r.data),
+
+  /** Submit patient-CONFIRMED symptoms for structured Gemini analysis. */
+  analyzeSymptoms: (payload: {
+    symptoms: string;
+    language: string;
+    patientId?: string;
+    title?: string;
+    sourceRecordId?: string;
+  }) =>
+    api.post<AiAnalyzeResult>("/ai/analyze-symptoms", payload, { timeout: 90000 }).then(r => r.data),
+
+  /** Doctor rejects an AI clinical summary with a mandatory reason. */
+  doctorReject: (id: string, reason: string) =>
+    api.patch<{ success: boolean; record: MedicalRecord; message: string }>(
+      `/ai/doctor-reject/${id}`,
+      { reason }
     ).then(r => r.data),
 
   /** Summarise free text or a stored record. */
   summarise: (payload: { text?: string; language: string; title?: string }) =>
-    api.post<{
-      success: boolean;
-      record: MedicalRecord;
-      summary: string;
-      keyFindings: string[];
-      mismatches: { field: string; message: string; severity: string }[];
-      disclaimer: string;
-      mismatchDisclaimer?: string;
-    }>("/ai/summarise", payload).then(r => r.data),
+    api.post<AiSummariseResult>("/ai/summarise", payload).then(r => r.data),
 
-  /** Summarise a stored record by id. */
-  summariseRecord: (id: string, language: string) =>
-    api.post<{
-      success: boolean;
-      record: MedicalRecord;
-      summary: string;
-      keyFindings: string[];
-      mismatches: { field: string; message: string; severity: string }[];
-      disclaimer: string;
-      mismatchDisclaimer?: string;
-    }>(`/ai/summarise/${id}`, { language }).then(r => r.data),
-
+  /** Summarise a stored record by id — optionally with the patient-CONFIRMED
+   *  transcription text, which takes precedence over raw STT output. */
+  summariseRecord: (id: string, language: string, confirmedText?: string) =>
+    api.post<AiSummariseResult>(`/ai/summarise/${id}`, {
+      language,
+      ...(confirmedText?.trim() ? { text: confirmedText.trim() } : {}),
+    }).then(r => r.data),
   /** Upload a document image/PDF for OCR. */
   uploadOcr: (file: File, language: string, title?: string) => {
     const fd = new FormData();

@@ -21,18 +21,28 @@ export function Footer() {
         </div>
 
         {[
-          { title: "Platform", links: ["Hospitals", "Doctors", "Laboratory", "Pharmacy"] },
-          { title: "Roles", links: ["Patient", "Doctor", "Caregiver", "Admin"] },
-          { title: "Company", links: ["About", "Security", "Privacy", "Contact"] },
+          { title: "Platform", links: [{ label: "Features", href: "#features" }, { label: "How It Works", href: "#how" }, { label: "AI Assistant", href: "#ai" }, { label: "Security", href: "#security" }] },
+          { title: "User Roles", links: [{ label: "Roles overview", href: "#roles" }, { label: "Sign in", href: "/login" }, { label: "Create account", href: "/register" }] },
+          { title: "Company", links: [{ label: "About", href: "#home" }, { label: "Security", href: "#security" }, { label: "Contact", href: "mailto:support@medicure-ai.example" }] },
         ].map((col) => (
           <div key={col.title}>
             <p className="mb-3 text-sm font-semibold text-foreground">{col.title}</p>
             <ul className="space-y-2">
               {col.links.map((l) => (
-                <li key={l}>
-                  <a href="#" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
-                    {l}
-                  </a>
+                <li key={l.label}>
+                  {l.href.startsWith("mailto:") ? (
+                    <a href={l.href} className="text-sm text-muted-foreground transition-colors hover:text-foreground">
+                      {l.label}
+                    </a>
+                  ) : l.href.startsWith("/") ? (
+                    <Link to={l.href} className="text-sm text-muted-foreground transition-colors hover:text-foreground">
+                      {l.label}
+                    </Link>
+                  ) : (
+                    <a href={l.href} className="text-sm text-muted-foreground transition-colors hover:text-foreground">
+                      {l.label}
+                    </a>
+                  )}
                 </li>
               ))}
             </ul>

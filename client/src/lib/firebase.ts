@@ -11,6 +11,8 @@ import {
   GoogleAuthProvider,
 } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
+// Firebase Storage is no longer used for profile pictures (migrated to Cloudinary).
+// If you need Storage for other features, re-add: import { getStorage } from "firebase/storage";
 
 const firebaseConfig = {
   apiKey:            import.meta.env.VITE_FIREBASE_API_KEY,
@@ -24,13 +26,17 @@ const firebaseConfig = {
 // Prevent duplicate initialisation during HMR.
 const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
-export const auth = getAuth(firebaseApp);
-export const db   = getFirestore(firebaseApp);
+export const auth    = getAuth(firebaseApp);
+export const db      = getFirestore(firebaseApp);
+// storage export removed — profile pictures are now handled by Cloudinary.
+// Re-add `export const storage = getStorage(firebaseApp);` if needed for other features.
 
-// Google OAuth provider — customise scopes here if needed.
+// Google OAuth provider — always prompt account selection so returning users
+// can switch accounts without having to sign out of Google first.
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.addScope("profile");
 googleProvider.addScope("email");
+googleProvider.setCustomParameters({ prompt: "select_account" });
 
 // Uncomment the lines below to use the Firebase Auth Emulator in development.
 // if (import.meta.env.DEV) {
