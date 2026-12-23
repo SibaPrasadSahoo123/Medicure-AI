@@ -1,0 +1,24 @@
+{
+  "name": "medicure-ai",
+  "version": "1.0.0",
+  "description": "AI-powered multi-hospital healthcare management platform",
+  "private": true,
+  "scripts": {
+    "install:all": "npm install && cd client && npm install && cd ../server && npm install",
+    "dev:client": "cd client && npm run dev",
+    "dev:server": "cd server && npm run dev",
+    "build:client": "cd client && npm run build",
+    "build:server": "cd server && npm install",
+    "build": "npm run build:client && npm run build:server"
+  },
+  "keywords": [
+    "healthcare",
+    "medical",
+    "hospital-management",
+    "ai",
+    "razorpay",
+    "firebase"
+  ],
+  "author": "Medicure AI Team",
+  "license": "MIT"
+}
