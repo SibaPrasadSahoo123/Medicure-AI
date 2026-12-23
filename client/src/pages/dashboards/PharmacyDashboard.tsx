@@ -4,6 +4,7 @@ import {
   TrendingDown, AlertTriangle, FileText, ClipboardList,
 } from "lucide-react";
 import { DashboardHero } from "@/components/shared/DashboardHero";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { Stagger, StaggerItem } from "@/components/shared/motion";
 import { StatCard }                from "@/components/shared/StatCard";
 import { DataTable, type Column }  from "@/components/shared/DataTable";
@@ -64,7 +65,7 @@ export default function PharmacyDashboard() {
     { key: "date",   header: "Date",     render: r => <span className="text-xs">{formatDate(r.createdAt)}</span> },
     { key: "status", header: "Status",   render: r => <PrescriptionStatusBadge status={r.status} /> },
     { key: "action", header: "",         className: "text-right",
-      render: _r => (
+      render: () => (
         <Button asChild size="sm" variant="outline">
           <Link to="/app/pharmacy/dispensing">Dispense</Link>
         </Button>
@@ -106,7 +107,7 @@ export default function PharmacyDashboard() {
           { label: "Available Stock (units)", value: String(stats.totalStock),    icon: Boxes,        accent: "teal" as const },
           { label: "Low Stock Items",         value: String(stats.lowStockCount), icon: TrendingDown,  accent: "navy" as const },
           { label: "Expired Medicines",       value: String(stats.expiredCount),  icon: AlertTriangle, accent: "teal" as const },
-        ].map((s, i) => (
+        ].map((s) => (
           <StaggerItem key={s.label}>
             <StatCard label={s.label} value={s.value} icon={s.icon} accent={s.accent} />
           </StaggerItem>
@@ -144,7 +145,7 @@ export default function PharmacyDashboard() {
             </Button>
           </div>
           <div className="space-y-2">
-            {medicines.items.map(med => (
+            {medicines.items.map((med, _i) => (
               <div key={med._id} className="flex items-center justify-between rounded-lg border border-amber-200 bg-white/70 dark:bg-muted/30 px-3 py-2 text-sm">
                 <div>
                   <span className="font-medium">{med.name}</span>

@@ -166,7 +166,7 @@ export function GeminiAnalysisCard({
         icon={MessageSquare}
         heading="Questions Your Doctor May Ask"
         items={analysis.doctorQuestions ?? []}
-        tone="info"
+        tone="consideration"
       />
 
       {/* H. Warning signs */}

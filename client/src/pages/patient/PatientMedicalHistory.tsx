@@ -10,8 +10,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Activity, ArrowRight, BadgeCheck, CalendarDays, CheckCircle2,
-  ClipboardList, FileText, FlaskConical, HeartPulse, Loader2,
+  Activity, ArrowRight, BadgeCheck, CalendarDays,
+  ClipboardList, FileText, FlaskConical, HeartPulse,
   Pill, Receipt, ShieldCheck, Sparkles, Stethoscope,
 } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -30,7 +30,7 @@ import {
   labService,
   invoicesService,
 } from "@/services/resources";
-import { formatDate, formatDateTime, money, nameOf } from "@/lib/format";
+import { formatDateTime, money } from "@/lib/format";
 import type { TimelineEvent, TimelineEventType } from "@/types";
 
 // ── Types ─────────────────────────────────────────────────────────────────────

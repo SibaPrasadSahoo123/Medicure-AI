@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, HeartPulse, Users, Clock, CheckCircle2, Stethoscope } from "lucide-react";
+import { ArrowRight, HeartPulse, Users, Clock, CheckCircle2 } from "lucide-react";
 import { DashboardHero } from "@/components/shared/DashboardHero";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { Stagger, StaggerItem } from "@/components/shared/motion";
 import { StatGridLoader, SectionLoader } from "@/components/shared/SectionLoader";
 import { ErrorState } from "@/components/shared/ErrorState";

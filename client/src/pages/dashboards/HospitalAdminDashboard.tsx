@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Building2, Plus, Stethoscope, Users, CalendarDays, ListChecks } from "lucide-react";
+import { ArrowRight, Building2, Stethoscope, Users, CalendarDays } from "lucide-react";
 import { DashboardHero } from "@/components/shared/DashboardHero";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Stagger, StaggerItem } from "@/components/shared/motion";

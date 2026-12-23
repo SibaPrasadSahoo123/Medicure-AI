@@ -32,12 +32,6 @@ import type { CommissionSettings } from "@/types";
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 
-function pctColor(pct: number, baseline: number): string {
-  const diff = pct - baseline;
-  if (Math.abs(diff) < 1) return "text-foreground";
-  return diff > 0 ? "text-emerald-600" : "text-amber-600";
-}
-
 function PctBar({ platform, hospital, doctor }: { platform: number; hospital: number; doctor: number }) {
   return (
     <div className="flex h-3 overflow-hidden rounded-full">
@@ -221,7 +215,6 @@ export default function CommissionSettingsPage() {
   );
 
   const rules = data?.items ?? [];
-  const globalRule = rules.find(r => !r.hospitalId);
 
   const closeForm = () => { setShowForm(false); setEditing(null); refetch(); };
 

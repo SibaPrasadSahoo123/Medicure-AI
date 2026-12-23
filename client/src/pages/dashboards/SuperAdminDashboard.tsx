@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Building2, ClipboardCheck, ShieldCheck, Users } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardHero } from "@/components/shared/DashboardHero";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { Stagger, StaggerItem } from "@/components/shared/motion";
 import { StatGridLoader, SectionLoader } from "@/components/shared/SectionLoader";
 import { ErrorState } from "@/components/shared/ErrorState";

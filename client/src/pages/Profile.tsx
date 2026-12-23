@@ -21,7 +21,7 @@ import { toast } from "sonner";
 import {
   BadgeCheck, Building2, Camera, CheckCircle2, HeartHandshake, HeartPulse,
   Info, Loader2, Mail, Pencil, Phone, Pill, Shield, Stethoscope, Trash2,
-  Upload, User as UserIcon, Users, X, ZoomIn, ZoomOut,
+  Upload, User as UserIcon, X, ZoomIn, ZoomOut,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";

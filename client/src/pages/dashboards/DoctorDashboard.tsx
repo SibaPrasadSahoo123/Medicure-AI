@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ListChecks, Stethoscope, FileText, ClipboardCheck, FlaskConical } from "lucide-react";
+import { ArrowRight, ListChecks, Stethoscope, FlaskConical } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { DashboardHero } from "@/components/shared/DashboardHero";
