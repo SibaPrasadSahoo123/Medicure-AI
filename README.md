@@ -60,25 +60,28 @@ cp .env.example .env         # Mac / Linux
 
 Open `server/.env` and set at minimum:
 
-```env
-NODE_ENV=development
-PORT=5000
-CLIENT_URL=http://localhost:5173
-
-# Local MongoDB (default)
-MONGODB_URI=mongodb://127.0.0.1:27017/medicure_ai
-
-# JWT secrets — change these in production!
-JWT_ACCESS_SECRET=change-me-access-secret
-JWT_REFRESH_SECRET=change-me-refresh-secret
-
-# AI provider — use 'mock' for development (no API key needed)
+```env(backend)
+NODE_ENV=production
+CLIENT_URL=https://YOUR_FRONTEND.vercel.app
+MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/medicure_ai
+FIREBASE_PROJECT_ID=your-project-id
+FIREBASE_CLIENT_EMAIL=firebase-adminsdk-xxx@project.iam.gserviceaccount.com
+FIREBASE_PRIVATE_KEY=-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----
+FIREBASE_API_KEY=your_firebase_key
+RAZORPAY_KEY_ID=rzp_live_XXXXXXXXXX
+RAZORPAY_KEY_SECRET=your_secret
 AI_PROVIDER=mock
 
-# Optional — only needed for real AI:
-# OPENAI_API_KEY=sk-...
-# GEMINI_API_KEY=...
 ```
+```env(frontent)
+VITE_FIREBASE_API_KEY=your_firebase_key
+VITE_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=your-project-id
+VITE_FIREBASE_STORAGE_BUCKET=your-project.appspot.com
+VITE_FIREBASE_MESSAGING_SENDER_ID=123456789
+VITE_FIREBASE_APP_ID=1:123456:web:abc123
+VITE_API_BASE=https://YOUR_BACKEND.vercel.app/api
+VITE_RAZORPAY_KEY_ID=rzp_live_XXXXXXXXXX
 
 > **Never commit `.env`** — it is excluded by `.gitignore`.
 
